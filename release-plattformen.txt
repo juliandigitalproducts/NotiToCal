@@ -1,0 +1,8 @@
+# Erwartete Release-Dateien (eine Zeile je Asset, {version} = Version X.Y.Z). Der Publish-Job prüft, dass jede genau
+# einmal vorhanden ist; fehlt eine, gibt es kein Release (weder Forgejo noch GitHub). SHA256SUMS.txt und
+# SHA256SUMS.txt.minisig erzeugt release-dateien.sh signieren selbst. Das Play-Store-AAB ("privat:" = nicht Pflicht
+# fürs öffentliche Release; geht nur ins private Repo jdaniels/PlayStore-Builds) gehört nie in ein öffentliches Release.
+NotiToCal-Android-arm64-v8a-{version}.apk
+NotiToCal-Android-armeabi-v7a-{version}.apk
+NotiToCal-Server-{version}.zip
+privat: NotiToCal-PlayStore-{version}.aab
