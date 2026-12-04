@@ -37,8 +37,10 @@ services you choose. juliandigitalproducts receives no data from the app.
 - **Duplicate finder**: reads the events of the calendars you choose to find duplicates. Merged and removed events are
   kept locally for 30 days so you can undo a merge.
 - **Location history** (setting "Location history", off by default): if you switch on regular sampling, the app records
-  your approximate position about once per chosen interval (default: hourly), also in the background. This needs the
-  location permission with "Allow all the time". It mostly reuses a position another app already requested and
+  your precise position about once per chosen interval (default: hourly). Before asking for the permission the app
+  explains what is recorded and why. In the Google Play version samples are only taken while the app is open; the APKs
+  on GitHub also sample in the background and then need "Allow all the time". Positions with only approximate accuracy
+  are not stored. It mostly reuses a position another app already requested and
   otherwise makes one low-power request. The visited places are stored **only on the phone** and are used to resolve
   texts like "at the Italian place" to the place you usually go to. They are never sent in full: at most the one matching
   place goes into an appointment (and from there to the targets you configured). You can delete the history at any time;
@@ -123,8 +125,8 @@ you tap the button. Passwords, tokens, API keys and phone numbers are removed fr
 Notification access (read messages), notifications (ask/confirm), calendar (create events, read events for the
 duplicate finder), task providers
 (Tasks.org/OpenTasks/jtx Board), photos (screenshots you choose to have analysed and photos you take or share for analysis, optional), camera
-(quick-capture widget, optional), location (to save your home location for the address lookup and, only if you switch
-on the location history, in the background with "Allow all the time"; optional),
+(quick-capture widget, optional), location (approximate by default, to save your home location for the address lookup; precise only if you switch
+on the location history, and in the GitHub APKs also in the background with "Allow all the time"; optional),
 internet (AI, address lookup and targets you configure), keep the processor awake while a message is analysed, list of installed apps
 (choose which apps to monitor).
 

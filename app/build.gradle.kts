@@ -37,6 +37,12 @@ val releaseAbis = listOf("armeabi-v7a", "arm64-v8a")
 val versionBase = versionProps.getProperty("versionCode").toInt()
 // -PnotitocalAllAbis keeps every ABI in one APK (CI emulator smoke test on x86_64).
 val allAbis = project.hasProperty("notitocalAllAbis")
+// Every app bundle is the Play Store build (bundles run in their own Gradle call, see the splits below); -PnotitocalPlay
+// makes a Play-like APK for tests. The Play build drops ACCESS_BACKGROUND_LOCATION (src/play/AndroidManifest.xml): the
+// location history there records only while the app is open, plus the Google Maps timeline import. The APKs on GitHub
+// keep sampling in the background.
+val buildingBundle = gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("bundle", ignoreCase = true) }
+val playBuild = buildingBundle || project.hasProperty("notitocalPlay")
 
 android {
   namespace = "de.juliandigitalproducts.notitocal"
@@ -52,6 +58,12 @@ android {
     vectorDrawables.useSupportLibrary = true
     // Instrumented E2E tests (app/src/androidTest), run on an emulator or device: ./gradlew :app:connectedDebugAndroidTest
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    buildConfigField("boolean", "PLAY_BUILD", playBuild.toString())
+  }
+  if (playBuild) {
+    // Build-type manifests overlay the main one; there are no src/debug or src/release manifests otherwise.
+    sourceSets.getByName("debug").manifest.srcFile("src/play/AndroidManifest.xml")
+    sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
   }
 
   // Robolectric tests run the real pipeline, which needs the app's strings.
@@ -190,7 +202,6 @@ android {
   // AGP fails in :app:buildReleasePreBundle ("Multiple shrunk-resources files found", issuetracker 402800800) when ABI
   // splits are enabled in a build that makes a bundle. Bundles therefore run in their own Gradle call (see
   // .forgejo/workflows/android.yml) with the splits off.
-  val buildingBundle = gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("bundle", ignoreCase = true) }
   splits {
     abi {
       isEnable = !allAbis && !buildingBundle

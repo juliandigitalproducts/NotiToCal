@@ -1,0 +1,35 @@
+<!-- Entwurf 04.12.2026: Play-Store-Button im Hero und Spendenkasten für notitocal.de (Seite ID 6). Nicht live. Zusammen mit website-play-test-entwurf.blocks.html (TEIL 1 Abschnitt #play-test, TEIL 2 Button in der Download-Karte) einspielen. Entwurfs-Kommentare vor dem Einspielen löschen. -->
+
+<!-- TEIL A: Button im Hero, in die wp:buttons-Gruppe "ntc-cta" des Hero nach "APK herunterladen" einfügen. Führt bis zum Start im Play Store zum Anmeldeformular. -->
+<!-- wp:button {"className":"ntc-btn ntc-btn\u002d\u002dghost","linkTarget":"_blank","rel":"noreferrer noopener"} -->
+<div class="wp-block-button ntc-btn ntc-btn--ghost"><a class="wp-block-button__link wp-element-button" href="https://docs.google.com/forms/d/e/1FAIpQLSc6dIMv11s51sMnxO-U3wGdZxaP_j1WclhG9bE63vG2le1NVQ/viewform" target="_blank" rel="noreferrer noopener">Play Store: zum Test anmelden</a></div>
+<!-- /wp:button -->
+
+<!-- TEIL B: Spendenkasten, im Abschnitt "anchor":"download" direkt nach der Download-Karte (Gruppe "ntc-card ntc-download__card") innerhalb von "ntc-wrap" einfügen. Gleicher PayPal-Link wie [jdp_spende] auf juliandigitalproducts.de. -->
+<!-- wp:group {"className":"ntc-card ntc-spende","metadata":{"name":"Spendenkasten"}} -->
+<div class="wp-block-group ntc-card ntc-spende"><!-- wp:paragraph {"className":"ntc-spende__titel","metadata":{"name":"TEXT-AUGUST: Spende Titel"}} -->
+<p class="ntc-spende__titel">💛 Gefällt dir NotiToCal?</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph {"className":"ntc-spende__text","metadata":{"name":"TEXT-AUGUST: Spende Text"}} -->
+<p class="ntc-spende__text">NotiToCal ist werbefrei und quelloffen, die APK auf GitHub ist kostenlos. Wenn dir die App hilft, freue ich mich über eine kleine Spende. Sie finanziert Server, Testgeräte und die Weiterentwicklung.</p>
+<!-- /wp:paragraph -->
+<!-- wp:buttons {"className":"ntc-cta"} -->
+<div class="wp-block-buttons ntc-cta"><!-- wp:button {"className":"ntc-btn ntc-btn\u002d\u002dprimary","linkTarget":"_blank","rel":"noreferrer noopener"} -->
+<div class="wp-block-button ntc-btn ntc-btn--primary"><a class="wp-block-button__link wp-element-button" href="https://www.paypal.com/donate/?hosted_button_id=YHEH2ZKAV4E9Y" target="_blank" rel="noreferrer noopener">Mit PayPal spenden</a></div>
+<!-- /wp:button -->
+</div>
+<!-- /wp:buttons -->
+<!-- wp:paragraph {"className":"ntc-meta ntc-spende__fein","metadata":{"name":"TEXT-AUGUST: Spende Hinweis"}} -->
+<p class="ntc-meta ntc-spende__fein">Öffnet PayPal in einem neuen Tab. Erst dann gehen Daten an PayPal.</p>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+
+<!-- CSS für das zentrale ntc-CSS (zusammen mit den zwei .ntc-playtest-Regeln aus website-play-test-entwurf.md):
+.ntc-playtest .ntc-head, .ntc-playtest .ntc-meta { text-align: center; }
+.ntc-playtest .ntc-cta { justify-content: center; }
+.ntc-spende { margin-top: 1.5rem; text-align: center; }
+.ntc-spende .ntc-cta { justify-content: center; }
+.ntc-spende__titel { font-weight: 700; font-size: 1.25rem; margin: 0 0 .5rem; }
+.ntc-spende__text { margin: 0 auto 1rem; max-width: 46ch; }
+-->
