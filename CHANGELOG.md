@@ -1,3 +1,15 @@
+## 0.1.10
+
+### Datenschutz und Berechtigungen
+- **Klare Erklärung vor dem Benachrichtigungszugriff:** Bevor NotiToCal Android nach dem Zugriff fragt, zeigt die App,
+  welche Daten gelesen werden, wofür, wo sie verarbeitet und wie lange sie gespeichert werden. Erst nach „Zustimmen“
+  öffnen sich die Android-Einstellungen.
+- **Standort standardmäßig nur ungefähr:** Für den Wohnort und die Adresssuche reicht jetzt der ungefähre Standort.
+- **Standortverlauf mit eigener Erklärung:** Den genauen Standort fragt die App nur noch für den optionalen
+  Standortverlauf ab, nach einer Erklärung, was gespeichert wird. Ungenaue Positionen landen nicht mehr im Verlauf.
+- **Play-Store-Version:** Dort merkt sich der Standortverlauf Orte nur, solange die App geöffnet ist, ergänzt durch den
+  Import der Google-Maps-Zeitachse. Die Versionen von GitHub fragen wie bisher auch im Hintergrund ab.
+
 ## 0.1.9
 
 ### Neue Sprachen

@@ -77,8 +77,10 @@ fun LocationHistoryCards() {
   var importDone by remember { mutableStateOf(false) }
   var result by remember { mutableStateOf<String?>(null) }
   var confirmClear by remember { mutableStateOf(false) }
+  var disclosure by remember { mutableStateOf(false) }
   val tick = rememberResumeTick()
   val canSample = remember(tick, changes) { LocationSampler.canSample(context) }
+  val hasPrecise = remember(tick, changes) { LocationSampler.hasPrecise(context) }
 
   val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
     if (uri == null) return@rememberLauncherForActivityResult
@@ -100,8 +102,12 @@ fun LocationHistoryCards() {
     if (ok) Ui.update { it.copy(locationSampling = true) }
   }
   val foreground = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { perms ->
-    // Android asks for "Allow all the time" separately, after the normal location permission.
-    if (perms.values.any { it }) background.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+    changes++
+    // The history needs the precise location; with "Approximate" only the switch stays on and explains why.
+    val precise = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true
+    Ui.update { it.copy(locationSampling = true) }
+    // Android asks for "Allow all the time" separately, after the normal location permission (not in the Play build).
+    if (precise && LocationSampler.usesBackground) background.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
   }
 
   SettingGroupCard(title = stringResource(R.string.loc_hist_title), emphasized = true) {
@@ -139,11 +145,12 @@ fun LocationHistoryCards() {
   }
 
   SettingGroupCard(title = stringResource(R.string.loc_sample_title)) {
-    SettingSwitch(stringResource(R.string.loc_sample_switch), s.locationSampling && canSample, stringResource(R.string.loc_sample_body)) { on ->
+    val body = stringResource(if (LocationSampler.usesBackground) R.string.loc_sample_body else R.string.loc_sample_body_play)
+    SettingSwitch(stringResource(R.string.loc_sample_switch), s.locationSampling && canSample, body) { on ->
       when {
         !on -> Ui.update { it.copy(locationSampling = false) }
         canSample -> Ui.update { it.copy(locationSampling = true) }
-        else -> foreground.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+        else -> disclosure = true
       }
     }
     CardContent {
@@ -157,13 +164,24 @@ fun LocationHistoryCards() {
           ) { Text(intervalLabel(minutes), style = MaterialTheme.typography.labelSmall) }
         }
       }
-      if (s.locationSampling && !canSample) {
+      if (s.locationSampling && !hasPrecise) {
+        Text(stringResource(R.string.loc_sample_needs_precise), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        OutlinedButton(onClick = { disclosure = true }) { Text(stringResource(R.string.grant)) }
+      } else if (s.locationSampling && !canSample) {
         Text(stringResource(R.string.loc_sample_needs_always), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         OutlinedButton(onClick = { background.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) }) { Text(stringResource(R.string.grant)) }
       }
     }
   }
 
+  if (disclosure) LocationHistoryDisclosure(
+    onAgree = {
+      disclosure = false
+      // Precise only here: Android 12+ shows "Precise / Approximate" and the user decides.
+      foreground.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+    },
+    onDecline = { disclosure = false },
+  )
   if (importing) AiProgressDialog(
     title = stringResource(R.string.loc_import_title),
     statusOverride = stringResource(R.string.loc_import_progress, imported),

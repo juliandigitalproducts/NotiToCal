@@ -19,6 +19,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import de.juliandigitalproducts.notitocal.BuildConfig
 import de.juliandigitalproducts.notitocal.NotiToCalApp
 import de.juliandigitalproducts.notitocal.data.AppSettings
 import de.juliandigitalproducts.notitocal.model.runSafely
@@ -31,13 +32,18 @@ import kotlin.coroutines.resume
  * Records where the user is, like the Google Maps timeline but rarely: once per chosen interval (default hourly),
  * with the battery-saving network/fused position. A recent position another app already asked for is reused, so
  * usually no new location request is made at all. Everything stays in [PlaceStore] on the device.
+ *
+ * The Play Store build has no background location ([BuildConfig.PLAY_BUILD]): there the worker is never planned and a
+ * sample is taken when the app comes to the foreground ([sampleInForeground]), at most once per interval. Only precise
+ * positions are stored, because an approximate one (a few kilometres) would map to the wrong venue.
  */
 class LocationSampler(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
   override suspend fun doWork(): Result {
     val app = applicationContext as NotiToCalApp
     val s = app.settings.current
     if (!s.locationSampling || s.paused || !canSample(app)) return Result.success()
-    val location = position(app, s.locationSampleMinutes) ?: return Result.success()
+    val location = position(app, s.locationSampleMinutes)?.takeIf { preciseEnough(it.accuracy) } ?: return Result.success()
+    markSampled(app)
     record(app, location.latitude, location.longitude, System.currentTimeMillis(), s.locationSampleMinutes)
     return Result.success()
   }
@@ -46,11 +52,18 @@ class LocationSampler(context: Context, params: WorkerParameters) : CoroutineWor
     private const val WORK = "location_sampling"
     private const val PREFS = "location_sampling"
     val INTERVALS = listOf(30, 60, 120, 240)
+    /** Approximate positions report an accuracy of 1–3 km; places need street level. */
+    const val MAX_ACCURACY_METERS = 250f
+
+    /** Background sampling ("Allow all the time") exists only outside the Play Store build. */
+    val usesBackground: Boolean get() = !BuildConfig.PLAY_BUILD
+
+    fun preciseEnough(accuracyMeters: Float): Boolean = accuracyMeters in 0f..MAX_ACCURACY_METERS
 
     /** Plans or cancels the sampling to match [settings]. */
     fun apply(context: Context, settings: AppSettings) {
       val wm = WorkManager.getInstance(context)
-      if (!settings.locationSampling) {
+      if (!settings.locationSampling || !usesBackground) {
         wm.cancelUniqueWork(WORK)
         return
       }
@@ -60,9 +73,31 @@ class LocationSampler(context: Context, params: WorkerParameters) : CoroutineWor
       wm.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
-    /** Sampling in the background needs a location permission and "Allow all the time". */
+    /** Sampling needs the precise location; in the background also "Allow all the time". */
     fun canSample(context: Context): Boolean =
-      granted(context, Manifest.permission.ACCESS_COARSE_LOCATION) && granted(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+      hasPrecise(context) && (!usesBackground || granted(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+
+    fun hasPrecise(context: Context): Boolean = granted(context, Manifest.permission.ACCESS_FINE_LOCATION)
+
+    /** True when the last sample is older than [intervalMinutes] (or there is none). */
+    fun due(lastSampleAt: Long, intervalMinutes: Int, now: Long): Boolean = now - lastSampleAt >= intervalMinutes * 60_000L
+
+    /** Play Store build: one sample while the app is in the foreground, at most once per interval. */
+    suspend fun sampleInForeground(context: Context) {
+      if (usesBackground) return
+      val app = context.applicationContext as NotiToCalApp
+      val s = app.settings.current
+      if (!s.locationSampling || s.paused || !canSample(app)) return
+      val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      if (!due(prefs.getLong("last_sample_at", 0L), s.locationSampleMinutes, System.currentTimeMillis())) return
+      val location = position(app, s.locationSampleMinutes)?.takeIf { preciseEnough(it.accuracy) } ?: return
+      markSampled(app)
+      record(app, location.latitude, location.longitude, System.currentTimeMillis(), s.locationSampleMinutes)
+    }
+
+    private fun markSampled(context: Context) {
+      context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putLong("last_sample_at", System.currentTimeMillis()) }
+    }
 
     private fun granted(context: Context, permission: String) =
       ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

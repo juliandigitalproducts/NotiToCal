@@ -47,6 +47,7 @@ import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavType
@@ -57,6 +58,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import de.juliandigitalproducts.notitocal.NotiToCalApp
 import de.juliandigitalproducts.notitocal.R
+import de.juliandigitalproducts.notitocal.capture.NotificationCaptureService
+import de.juliandigitalproducts.notitocal.places.LocationSampler
 import de.juliandigitalproducts.notitocal.data.AppSettings
 import de.juliandigitalproducts.notitocal.notify.Notifier
 import de.juliandigitalproducts.notitocal.ui.theme.NotiToCalTheme
@@ -75,9 +78,18 @@ class MainActivity : ComponentActivity() {
     setContent {
       NotiToCalTheme {
         // Surface provides background and content colours for screens without a Scaffold (wizard).
-        Surface(Modifier.fillMaxSize().imePadding(), color = MaterialTheme.colorScheme.background) { AppRoot(entryRequest) }
+        Surface(Modifier.fillMaxSize().imePadding(), color = MaterialTheme.colorScheme.background) {
+          AppRoot(entryRequest)
+          NotificationAccessDisclosure()
+        }
       }
     }
+  }
+
+  override fun onResume() {
+    super.onResume()
+    // Play Store build: the location history samples only while the app is open (no background location there).
+    lifecycleScope.launch { runSafely { LocationSampler.sampleInForeground(applicationContext) } }
   }
 
   override fun onNewIntent(intent: Intent) {
@@ -115,7 +127,20 @@ object Ui {
   fun granted(context: Context, permission: String) =
     ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
+  /** True while the prominent disclosure for notification access is shown ([NotificationAccessDisclosure]). */
+  val notificationDisclosure = mutableStateOf(false)
+
+  /**
+   * Every way to grant notification access goes through here: as long as access is off, the disclosure explains what
+   * is read and why, and only "Agree" opens the system screen. With access already on it opens the system screen
+   * directly (e.g. to turn it off).
+   */
   fun openNotificationAccess(context: Context) {
+    if (NotificationCaptureService.isEnabled(context)) openNotificationAccessSettings(context)
+    else notificationDisclosure.value = true
+  }
+
+  fun openNotificationAccessSettings(context: Context) {
     runSafely { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
   }
 

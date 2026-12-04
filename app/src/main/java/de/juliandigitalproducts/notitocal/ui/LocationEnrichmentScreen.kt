@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.juliandigitalproducts.notitocal.data.LocationRecognitionMode
 import de.juliandigitalproducts.notitocal.R
+import de.juliandigitalproducts.notitocal.model.runSafely
 import de.juliandigitalproducts.notitocal.analysis.LocationEnricher
 import de.juliandigitalproducts.notitocal.analysis.LocationEnricher.LocationProposal
 import kotlinx.coroutines.launch
@@ -482,10 +483,16 @@ fun HomeLocationCard() {
         return
       }
 
+      // The approximate location is enough for the home region (it is rounded before any address search anyway).
+      // GPS needs the precise location, so it is only asked when that was granted for the location history.
+      val providers = listOfNotNull(
+        LocationManager.GPS_PROVIDER.takeIf { hasFine },
+        LocationManager.FUSED_PROVIDER,
+        LocationManager.NETWORK_PROVIDER,
+        LocationManager.PASSIVE_PROVIDER,
+      )
       @Suppress("MissingPermission")
-      val loc = lm?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-        ?: lm?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-        ?: lm?.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
+      val loc = providers.firstNotNullOfOrNull { p -> lm?.let { runSafely { it.getLastKnownLocation(p) }.getOrNull() } }
 
       if (loc != null) {
         val geo = LocationEnricher.reverseGeocode(context, loc.latitude, loc.longitude)
@@ -562,7 +569,7 @@ fun HomeLocationCard() {
           val hasFine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
           val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
           if (!hasFine && !hasCoarse) {
-            locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION))
           } else {
             scope.launch { fetchAndSaveCurrentLocation() }
           }
