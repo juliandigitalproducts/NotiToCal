@@ -128,11 +128,11 @@ class ReviewFixesTest {
     val exitCode = proc.waitFor()
     assertEquals("python3 -m py_compile must succeed", 0, exitCode)
 
-    // Verify all 7 localized scripts exist and compile cleanly
+    // Verify all 11 localized scripts exist and compile cleanly
     val baseDir = assetFile.parentFile
     val localizedDir = java.io.File(baseDir, "bridge_scripts")
     assertTrue("bridge_scripts directory must exist in assets", localizedDir.isDirectory)
-    val locales = listOf("de", "en", "es", "fr", "it", "pl", "pt")
+    val locales = listOf("de", "en", "es", "fr", "it", "ja", "pl", "pt", "ru", "tr", "zh")
     for (loc in locales) {
       val locFile = java.io.File(localizedDir, "notitocal_telegram_bridge_$loc.py")
       assertTrue("Localized script for '$loc' must exist: ${locFile.path}", locFile.isFile)

@@ -1321,7 +1321,7 @@ object IcsCalendarSource {
 
   fun testSource(app: NotiToCalApp): ShareAndClipboardSource.CheckResult {
     val s = app.settings.current
-    if (!s.icsEnabled) return ShareAndClipboardSource.CheckResult(true, "Aus")
+    if (!s.icsEnabled) return ShareAndClipboardSource.CheckResult(true, app.getString(R.string.off))
     val sampleIcs = """
       BEGIN:VCALENDAR
       BEGIN:VEVENT

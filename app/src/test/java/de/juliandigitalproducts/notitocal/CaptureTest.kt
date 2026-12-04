@@ -30,8 +30,8 @@ class CaptureTest {
     assertFalse(de.description, de.description.contains("{w_"))
     val en = StyleTemplates.preview(StyleTemplates.event("event_formal"), "en")
     assertFalse(en.title, en.title.contains("Budgetbesprechung"))
-    // Unknown language falls back to English.
-    assertEquals(en, StyleTemplates.preview(StyleTemplates.event("event_formal"), "ja"))
+    // Unknown language falls back to English. (Was "ja" until 0.1.9; Japanese has its own samples since then.)
+    assertEquals(en, StyleTemplates.preview(StyleTemplates.event("event_formal"), "sv"))
   }
 
   @Test fun antiVocaleAppendedTranscripts() {

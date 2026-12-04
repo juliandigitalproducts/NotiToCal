@@ -18,6 +18,8 @@ import de.juliandigitalproducts.notitocal.model.Kind
 import de.juliandigitalproducts.notitocal.model.runSafely
 import de.juliandigitalproducts.notitocal.net.Http
 import de.juliandigitalproducts.notitocal.places.PlaceRecall
+import de.juliandigitalproducts.notitocal.places.PlaceStore
+import de.juliandigitalproducts.notitocal.places.PlaceText
 import de.juliandigitalproducts.notitocal.places.VenueKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withLock
@@ -65,7 +67,7 @@ object LocationEnricher {
   )
 
   private val STREET_AND_NUM_REGEX = Regex(
-    """\b((?:(?:an\s+der|in\s+der|auf\s+der|am|im|bei)\s+)?(?:[A-ZÄÖÜ][a-zäöüß\-]+\s+){0,3}[A-ZÄÖÜa-zäöüß\-]+(?:straße|strasse|str\.|weg|platz|allee|gasse|ring|chaussee|damm|ufer|pfad|zeile|street|road|avenue|lane|drive|boulevard))\s+(\d{1,4}[a-zA-Z]?)\b""",
+    """\b((?:(?:an\s+der|in\s+der|auf\s+der|am|im|bei)\s+)?(?:[A-ZÄÖÜ][a-zäöüß\-]+\s+){0,3}[A-ZÄÖÜa-zäöüß\-]+(?:straße|strasse|str\.|pl\.|weg|platz|allee|gasse|ring|chaussee|damm|ufer|pfad|zeile|street|road|avenue|lane|drive|boulevard))\s+(\d{1,4}[a-zA-Z]?)\b""",
     RegexOption.IGNORE_CASE,
   )
 
@@ -82,6 +84,17 @@ object LocationEnricher {
     sender: String = "",
   ): Detection = withContext(Dispatchers.IO) {
     if (!s.locationEnrichmentEnabled || detection.kind != Kind.EVENT) return@withContext detection
+
+    // Places only the people involved know ("bei mir", "im Büro", "bei Oma") and online meetings: resolved from what was
+    // learned, never searched on a map (a search for "Oma" or a sender's name returns a random place).
+    learn(rawText, sender)
+    val offline = resolveOffline(
+      detection, rawText, sender,
+      home = { runSafely { PlaceStore.get(app).home()?.label }.getOrNull() },
+      work = { runSafely { PlaceStore.get(app).work()?.label }.getOrNull() },
+    )
+    if (offline.location != detection.location) return@withContext offline
+    if (!shouldSearchOnline(detection.location.orEmpty(), rawText, sender)) return@withContext detection
 
     // "bei uns" / "zu Hause" name no place a map can find: searching them returns a random match.
     val loc = detection.location?.trim().orEmpty().takeUnless { RuleEngine.isVaguePlace(it) }.orEmpty()
@@ -214,6 +227,60 @@ object LocationEnricher {
   }
 
   /**
+   * The part of the place logic that needs no network: an online meeting has no physical place (the link stays in the
+   * note), and "bei mir" / "zu dir" / "im Büro" / "bei Oma" become an address only when one was learned for it
+   * ([LocationMemory.recallPlace]; [home] = the user's home for "zu dir", [work] = the work place, both from the location
+   * history). Without a learned place the detection stays as it is.
+   */
+  fun resolveOffline(
+    detection: Detection,
+    rawText: String,
+    sender: String = "",
+    home: () -> String? = { null },
+    work: () -> String? = { null },
+  ): Detection {
+    val loc = detection.location?.trim().orEmpty()
+    if (loc.isNotEmpty() && (PlaceText.isOnlinePlace(loc) || PlaceText.isNonMapLink(loc))) return detection.copy(location = null)
+    val implicit = PlaceText.implicit(rawText) ?: return detection
+    if (!standsFor(loc, implicit, sender)) return detection
+    val learned = LocationMemory.recallPlace(implicit.alias, sender)
+      ?: when (implicit.alias) {
+        "you" -> home()
+        "work" -> work()
+        else -> null
+      }
+      ?: return detection
+    return detection.copy(
+      location = learned,
+      reason = listOf(detection.reason, Wording.placeVia(if (TextLang.app() == TextLang.DE) "gelernte Orte" else "learned places")).filter { it.isNotBlank() }.joinToString(" · "),
+    )
+  }
+
+  /** The detected place is only the implicit one: none, "bei uns", the sender's name (from "bei mir") or the word itself. */
+  private fun standsFor(loc: String, implicit: PlaceText.Implicit, sender: String): Boolean =
+    loc.isBlank() || RuleEngine.isVaguePlace(loc) || loc.equals(implicit.word, ignoreCase = true) ||
+      (sender.isNotBlank() && (loc.equals(sender.trim(), ignoreCase = true) || loc.equals(RuleEngine.extractSenderName("", sender), ignoreCase = true)))
+
+  /** False for places a map cannot know: online meetings, "bei mir", "im Büro", "bei Oma", the sender's name. */
+  fun shouldSearchOnline(location: String, rawText: String, sender: String = ""): Boolean {
+    val loc = location.trim()
+    if (PlaceText.isOnlinePlace(loc) || PlaceText.isNonMapLink(loc)) return false
+    if (loc.isBlank() && PlaceText.onlineLink(rawText) != null) return false
+    val implicit = PlaceText.implicit(rawText) ?: return true
+    return !standsFor(loc, implicit, sender)
+  }
+
+  /**
+   * Learns from a message that names an implicit place together with a full address ("Spieleabend bei mir,
+   * Ahornring 9, 04109 Leipzig"): later "bei mir" of the same sender means that address.
+   */
+  fun learn(rawText: String, sender: String = "") {
+    val implicit = PlaceText.implicit(rawText) ?: return
+    val address = RuleEngine.fullAddress(rawText) ?: PlaceText.address(rawText)?.takeIf { RuleEngine.fullAddress(it) != null } ?: return
+    LocationMemory.learnPlace(implicit.alias, address, sender)
+  }
+
+  /**
    * Extracts street and house number from location string or message text.
    */
   fun extractStreetAndNumber(location: String, rawText: String): Pair<String, String>? {
@@ -236,12 +303,12 @@ object LocationEnricher {
    */
   fun extractSearchQueries(location: String, rawText: String, title: String): List<String> {
     val results = mutableListOf<String>()
-    if (location.length >= 3 && !RuleEngine.isVaguePlace(location)) {
+    if (location.length >= 3 && !RuleEngine.isVaguePlace(location) && searchable(location)) {
       results.add(location)
     }
 
     val placePatterns = listOf(
-      Regex("""(?i)\b(?:am|im|beim|beim\s+restaurant|im\s+restaurant|in\s+der\s+pizzeria|im\s+cafe|im\s+café|im\s+hotel|beim\s+sportplatz|am\s+sportplatz|am\s+platz|im\s+büro|in\s+der\s+halle|beim\s+arzt|in\s+praxis)\s+([A-Za-z0-9äöüÄÖÜß\s\-\.\'\&]{3,40})"""),
+      Regex("""(?i)\b(?:am|im|beim|beim\s+restaurant|im\s+restaurant|in\s+der\s+pizzeria|im\s+cafe|im\s+café|im\s+hotel|beim\s+sportplatz|am\s+sportplatz|am\s+platz|in\s+der\s+halle|beim\s+arzt|in\s+praxis)\s+([A-Za-z0-9äöüÄÖÜß\s\-\.\'\&]{3,40})"""),
       Regex("""(?i)\b(?:restaurant|pizzeria|hotel|cafe|café|bistro|bar|sportplatz|gym|fitnessstudio|halle|stadion|klinik|praxis)\s+([A-Za-z0-9äöüÄÖÜß\s\-\.\'\&]{3,40})"""),
       // English: "at the Grand Hotel", "meet at Luigi's"
       Regex("""\b(?:at|at\s+the)\s+([A-Z][A-Za-z0-9\-\.\'\&]+(?:\s+[A-Z][A-Za-z0-9\-\.\'\&]+){0,3})"""),
@@ -260,9 +327,16 @@ object LocationEnricher {
   }
 
   private fun addQuery(results: MutableList<String>, raw: String) {
-    val group = raw.trim().removeSuffix(".")
-    if (group.length >= 3 && !RuleEngine.isVaguePlace(group) && results.none { it.equals(group, ignoreCase = true) }) results.add(group)
+    // "am Sonntag 15 Uhr" is a date, "im Café Lotte morgen" ends before "morgen".
+    val group = raw.trim().split(Regex("""\s+""")).takeWhile { !DateWords.isDateWord(it) }
+      .joinToString(" ").removeSuffix(".")
+    if (group.length >= 3 && !RuleEngine.isVaguePlace(group) && searchable(group) && results.none { it.equals(group, ignoreCase = true) }) results.add(group)
   }
+
+  /** "Büro", "Oma", "Zoom", "Stress": words no map search may get. */
+  private fun searchable(place: String): Boolean =
+    !PlaceText.isOnlinePlace(place) && !PlaceText.notAPlace(place) && PlaceText.implicit("bei $place") == null &&
+      PlaceText.implicit("im $place") == null
 
   /**
    * Searches past calendar events where EVENT_LOCATION is populated and either the title or location
@@ -344,7 +418,8 @@ object LocationEnricher {
     lon: Double? = null,
     limit: Int = 1,
   ): EnrichedAddress? = withContext(Dispatchers.IO) {
-    val clean = query.trim()
+    // "Goethestr. 12" / "Bhf. Altona" are found more reliably written out.
+    val clean = PlaceText.expandAbbreviations(query.trim())
     if (clean.length < 3) return@withContext null
 
     val encoded = runSafely { URLEncoder.encode(clean, "UTF-8") }.getOrDefault(clean)
@@ -396,7 +471,7 @@ object LocationEnricher {
    * Queries OpenStreetMap / Nominatim search API for venue/place resolution.
    */
   suspend fun searchNominatim(query: String, effort: String = "balanced"): String? = withContext(Dispatchers.IO) {
-    val clean = query.trim()
+    val clean = PlaceText.expandAbbreviations(query.trim())
     if (clean.length < 3) return@withContext null
 
     val encoded = runSafely { URLEncoder.encode(clean, "UTF-8") }.getOrDefault(clean)

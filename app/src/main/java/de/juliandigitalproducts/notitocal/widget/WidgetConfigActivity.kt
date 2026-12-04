@@ -85,7 +85,9 @@ class WidgetConfigActivity : ComponentActivity() {
       return
     }
     val kind = WidgetKind.of(provider.className)
-    val initial = WidgetConfigStore.load(this, widgetId)
+    // A new widget starts with the settings of a widget of the same kind from a restored backup, if there is one.
+    val restored = if (WidgetConfigStore.has(this, widgetId)) null else WidgetConfigStore.restoredFor(this, kind)
+    val initial = restored ?: WidgetConfigStore.load(this, widgetId)
 
     enableEdgeToEdge()
     setContent {
@@ -96,6 +98,7 @@ class WidgetConfigActivity : ComponentActivity() {
           onCancel = { finish() },
           onSave = { config ->
             WidgetConfigStore.save(this, widgetId, config)
+            if (restored != null) WidgetConfigStore.consumeRestored(this, kind)
             WidgetRenderer.render(this, widgetId, kind)
             setResult(RESULT_OK, result)
             finish()

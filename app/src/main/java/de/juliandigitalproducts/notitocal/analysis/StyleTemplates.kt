@@ -63,6 +63,16 @@ object StyleTemplates {
       "Style id event_focus: start the title with 🗓️ and begin the description with the words \"Focus block\" in the output language.",
       "Deep work", "No meetings in this block.", null, "Thu 14 May · 08:00",
     ),
+    template(
+      "event_chat", TemplateKind.EVENT, "💬", 0xFF0288D1, "💬 {title}", "📍 {location}\n{description}",
+      "Style id event_chat (group chats): start the title with 💬 and keep it short (what, with whom). Put the place on the first description line after 📍, then one line naming the chat and who proposed or confirmed the plan, then the messages about the plan, each on its own line as \"Name: text\" (only names you were given).",
+      "Board game night", "From the chat \"Neighbours\"\nSam: Friday 7pm at mine?\nAlex: I'll bring snacks", "Sam's place", "Fri 15 May · 19:00",
+    ),
+    template(
+      "event_summary", TemplateKind.EVENT, "📋", 0xFF6D4C41, "{title}", "🕒 {when}\n📍 {location}\n{w_notes}: {description}",
+      "Style id event_summary (detailed summary): plain title without emoji. Description: first line 🕒 with day, time and end (or \"all day\" in the output language), second line 📍 with the place, then the word for \"Notes\" in the output language and a colon followed by a short summary of what to bring, prepare or know, and who is involved.",
+      "Parents' evening", "Talk with Ms Weber about the class trip. Bring the signed form.", "School, room 12", "Wed 13 May · 18:30–19:30",
+    ),
   )
 
   val tasks: List<StyleTemplate> = listOf(
@@ -90,6 +100,11 @@ object StyleTemplates {
       "task_plain", TemplateKind.TASK, "", 0xFF546E7A, "{title}", "{description}",
       "Style id task_plain: short title with no emoji and a one-line description.",
       "Renew the passport", "Check the expiry date first.", null, "Due 1 Jun",
+    ),
+    template(
+      "task_due", TemplateKind.TASK, "⏰", 0xFF00695C, "⏰ {title}", "{w_due}: {when}\n{description}",
+      "Style id task_due: start the title with ⏰ and begin the description with the word for \"Due\" in the output language, a colon and the due date (with time if known), then one line with what to do.",
+      "Return the library books", "Three books, desk on the ground floor.", null, "Sat 16 May",
     ),
   )
 
@@ -140,26 +155,57 @@ Style instruction:
   }
 
   /**
-   * Fills [pattern] of [template]. Lines whose placeholder stayed empty (a "📍" without a place, "Notes:" without
-   * notes) are left out, so an entry without a description gets no empty labels.
+   * Fills [pattern] of [template] in one pass, so text from a message ("{title}" typed by someone, a line "Bring:")
+   * is never treated as part of the format. A line of the format whose values all stayed empty (a "📍" without a
+   * place, "Notes:" without notes) is left out, so an entry without a description gets no empty labels. Lines of the
+   * notes themselves are always kept, also one that ends with a colon or is a lone bullet.
    */
   internal fun render(
     template: StyleTemplate, pattern: String, language: String, title: String, description: String, location: String?, whenLabel: String = "",
   ): String {
-    var out = pattern
-      .replace("{emoji}", template.emoji)
-      .replace("{title}", title)
-      .replace("{description}", description)
-      .replace("{location}", location.orEmpty())
-      .replace("{when}", whenLabel)
-    StyleSamples.words(language).forEach { (key, word) -> out = out.replace("{$key}", word) }
-    return out.lines()
+    val values = mapOf(
+      "emoji" to template.emoji,
+      "title" to title.trim(),
+      "description" to description.trim(),
+      "location" to location.orEmpty().trim(),
+      "when" to whenLabel.trim(),
+    ) + StyleSamples.words(language)
+    return pattern.lines()
       .filter { line ->
-        val tr = line.trim()
-        tr != "📍" && tr != "•" && !tr.endsWith(":") && tr.isNotEmpty()
+        val content = CONTENT.findAll(line).map { it.groupValues[1] }.toList()
+        content.isEmpty() || content.any { values[it].orEmpty().isNotBlank() }
       }
+      .joinToString("\n") { line -> PLACEHOLDER.replace(line) { m -> values[m.groupValues[1]] ?: m.value } }
+      .lines()
+      .dropWhile { it.isBlank() }
+      .dropLastWhile { it.isBlank() }
       .joinToString("\n")
       .trim()
+  }
+
+  private val PLACEHOLDER = Regex("""\{(\w+)\}""")
+  private val CONTENT = Regex("""\{(title|description|location|when)\}""")
+
+  /**
+   * "Fri, 5 Dec 2026 · 15:00–16:30", "Fri, 5 Dec 2026 · all day" or, for a task, its due date, in [language]; empty
+   * without a date. Used by the styles that show the time ({when}) for entries of the offline rules.
+   */
+  fun whenLabel(d: Detection, language: String): String {
+    val locale = java.util.Locale.forLanguageTag(language.ifBlank { "en" })
+    val dateFmt = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale)
+    val timeFmt = java.time.format.DateTimeFormatter.ofPattern("HH:mm", locale)
+    val words = StyleSamples.words(language)
+    val start = (if (d.kind == Kind.TASK) d.dueDateTime() ?: d.startDateTime() else d.startDateTime()) ?: return ""
+    val timed = if (d.kind == Kind.TASK) (d.due ?: d.start).orEmpty().contains('T') else d.start.orEmpty().contains('T')
+    val day = start.format(dateFmt)
+    if (d.allDay || !timed) return if (d.kind == Kind.EVENT) "$day · ${words.getValue("w_all_day")}" else day
+    val end = d.endDateTime()?.takeIf { d.kind == Kind.EVENT && it.isAfter(start) }
+    val time = when {
+      end == null -> start.format(timeFmt)
+      end.toLocalDate() == start.toLocalDate() -> start.format(timeFmt) + "–" + end.format(timeFmt)
+      else -> start.format(timeFmt) + " – " + end.format(dateFmt) + " " + end.format(timeFmt)
+    }
+    return "$day · $time"
   }
 
   /** [title] is nothing but a style's prefix ("TODO:", "Termin:"), e.g. after the sender was taken out of it. */
@@ -193,12 +239,41 @@ Style instruction:
       else -> return d
     }
     val notes = if (withMessage) d.description else ""
-    fun fill(pattern: String) = render(template, pattern, language, d.title, notes, d.location)
+    val whenText = whenLabel(d, language)
+    fun fill(pattern: String) = render(template, pattern, language, d.title, notes, d.location, whenText)
     return d.copy(
       title = fill(template.titleFormat).ifBlank { d.title },
       description = fill(template.descriptionFormat),
       messageFreeDescription = !withMessage,
     )
+  }
+
+  /**
+   * The description of a styled rule entry after its time or place changed ("lieber 20 Uhr", "doch im Café Mondschein"):
+   * the style's own lines ("📍 …", "🕒 …", "Ort: …", "Fällig: …") are written anew from [updated], the notes stay.
+   * Entries of a model are returned unchanged (their style came from the model).
+   */
+  fun restyle(old: Detection, updated: Detection, eventId: String, taskId: String, language: String): String {
+    if (!ruleMade(old)) return updated.description
+    val template = when (old.kind) {
+      Kind.EVENT -> event(eventId)
+      Kind.TASK -> task(taskId)
+      else -> return updated.description
+    }
+    fun rawTitle(t: String): String {
+      var prefix = template.titleFormat.substringBefore("{title}")
+      StyleSamples.words(language).forEach { (k, w) -> prefix = prefix.replace("{$k}", w) }
+      return if (prefix.isNotBlank()) t.removePrefix(prefix) else t
+    }
+    fun styleLines(d: Detection) =
+      render(template, template.descriptionFormat, language, rawTitle(d.title), "", d.location, whenLabel(d, language)).lines().filter { it.isNotBlank() }
+    val oldLines = styleLines(old)
+    val newLines = styleLines(updated)
+    if (oldLines == newLines) return updated.description
+    val rest = updated.description.lines().toMutableList()
+    // The style's lines stand at the top of the description: take the old ones off there, put the new ones in.
+    oldLines.forEach { line -> if (rest.firstOrNull() == line) rest.removeAt(0) }
+    return (newLines + rest).joinToString("\n").trim()
   }
 
   private fun template(

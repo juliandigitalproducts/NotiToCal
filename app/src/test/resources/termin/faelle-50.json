@@ -1,0 +1,1209 @@
+{
+ "beschreibung": "Erfundene Nachrichten für Erkennung50Test (03.12.2026). 40 Einzelnachrichten + 12 Gesprächsfäden aus mehreren Nachrichten (davon 5 Gruppenchats). Erwartet wird, was am Ende im Verlauf aktiv bleibt (vorgeschlagen oder eingetragen): kind, start/end (lokale Zeit Europe/Berlin), allDay, due für Aufgaben, ein Wort aus 'titel', optional Ort (Teilstring), 'ortLeer' = kein Ort (Online-Treffen), 'notiz' = Teilstrings, die in den Notizen stehen müssen. Alle Namen, Nummern, Codes und Links sind ausgedacht.",
+ "jetzt": "2026-12-03T10:00",
+ "zone": "Europe/Berlin",
+ "faelle": [
+  {
+   "id": "s01",
+   "kategorie": "verabredung",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Anna Berger",
+     "text": "Hey! Hast du morgen um 18:30 Zeit für Pizza bei Luigi's? 🍕",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T18:30",
+    "titel": [
+     "Pizza"
+    ],
+    "end": "2026-12-04T19:30",
+    "ort": "Luigi"
+   }
+  },
+  {
+   "id": "s02",
+   "kategorie": "praxis",
+   "sprache": "de",
+   "quelle": "Messages",
+   "paket": "com.google.android.apps.messaging",
+   "nachrichten": [
+    {
+     "von": "Zahnarztpraxis Dr. Ahrens",
+     "text": "Erinnerung: Ihr Termin in der Zahnarztpraxis Dr. Ahrens ist am Di., 08.12.2026 um 09:15 Uhr. Bei Verhinderung bitte rechtzeitig absagen.",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-08T09:15",
+    "titel": [
+     "Termin",
+     "Zahnarzt",
+     "Ahrens"
+    ]
+   }
+  },
+  {
+   "id": "s03",
+   "kategorie": "email",
+   "sprache": "de",
+   "quelle": "Gmail",
+   "paket": "com.google.android.gm",
+   "nachrichten": [
+    {
+     "von": "Projektbüro",
+     "text": "Betreff: Einladung Projektreview\nWann: Mittwoch, 9. Dezember 2026, 14:00–15:30\nWo: Raum 2.14, Goethestr. 5",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-09T14:00",
+    "titel": [
+     "Projektreview"
+    ],
+    "end": "2026-12-09T15:30",
+    "ort": "Goethestr"
+   }
+  },
+  {
+   "id": "s04",
+   "kategorie": "aufgabe",
+   "sprache": "de",
+   "quelle": "Telegram",
+   "paket": "org.telegram.messenger",
+   "nachrichten": [
+    {
+     "von": "Ben",
+     "text": "kannst du bitte bis freitag die nebenkostenabrechnung hochladen?",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "TASK",
+    "due": "2026-12-04",
+    "titel": [
+     "Nebenkostenabrechnung"
+    ]
+   }
+  },
+  {
+   "id": "s05",
+   "kategorie": "absage",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Mia",
+     "text": "Training fällt heute aus, Halle ist gesperrt 😕",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "NONE"
+   }
+  },
+  {
+   "id": "s06",
+   "kategorie": "verschiebung",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Tom",
+     "text": "Wir müssen das Essen am Samstag leider auf Sonntag 19 Uhr verschieben",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-06T19:00",
+    "titel": [
+     "Essen"
+    ]
+   }
+  },
+  {
+   "id": "s07",
+   "kategorie": "verabredung",
+   "sprache": "de",
+   "quelle": "Signal",
+   "paket": "org.thoughtcrime.securesms",
+   "nachrichten": [
+    {
+     "von": "Lea",
+     "text": "Kino am Fr um 20:15? Hab schon Karten 🎬",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T20:15",
+    "titel": [
+     "Kino"
+    ]
+   }
+  },
+  {
+   "id": "s08",
+   "kategorie": "zustellung",
+   "sprache": "de",
+   "quelle": "Messages",
+   "paket": "com.google.android.apps.messaging",
+   "nachrichten": [
+    {
+     "von": "DHL",
+     "text": "Ihr DHL Paket kommt morgen zwischen 10:00 und 13:00 Uhr.",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T10:00",
+    "titel": [
+     "Paket"
+    ],
+    "end": "2026-12-04T13:00"
+   }
+  },
+  {
+   "id": "s09",
+   "kategorie": "kein_termin",
+   "sprache": "de",
+   "quelle": "Messages",
+   "paket": "com.google.android.apps.messaging",
+   "nachrichten": [
+    {
+     "von": "Bank",
+     "text": "Ihr Code lautet 482913. Gültig für 10 Minuten.",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "NONE"
+   }
+  },
+  {
+   "id": "s10",
+   "kategorie": "tippfehler",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Jonas",
+     "text": "Morgn um 8 Abfahrt zum Skifahrn, treffpunkt Bhf. Ost",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T08:00",
+    "titel": [
+     "Abfahrt",
+     "Skifahr"
+    ],
+    "ort": "Bhf"
+   }
+  },
+  {
+   "id": "s11",
+   "kategorie": "verabredung",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Oma",
+     "text": "Kommt ihr am 24.12. zum Essen? So ab 17 Uhr",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-24T17:00",
+    "titel": [
+     "Essen"
+    ]
+   }
+  },
+  {
+   "id": "s12",
+   "kategorie": "kein_termin",
+   "sprache": "de",
+   "quelle": "Gmail",
+   "paket": "com.google.android.gm",
+   "nachrichten": [
+    {
+     "von": "Modehaus",
+     "text": "Nur heute: 30 % Rabatt auf alle Wintermäntel! Jetzt bis 23:59 Uhr sichern.",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "NONE"
+   }
+  },
+  {
+   "id": "s13",
+   "kategorie": "aufgabe",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Papa",
+     "text": "Vergiss nicht, morgen den Müll rauszustellen",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "TASK",
+    "due": "2026-12-04",
+    "titel": [
+     "Müll"
+    ]
+   }
+  },
+  {
+   "id": "s14",
+   "kategorie": "verabredung",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Klassenchat",
+     "text": "Elternabend nächste Woche Dienstag 19:30 in der Aula",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-08T19:30",
+    "titel": [
+     "Elternabend"
+    ],
+    "ort": "Aula"
+   }
+  },
+  {
+   "id": "s15",
+   "kategorie": "ganztags",
+   "sprache": "de",
+   "quelle": "Slack",
+   "paket": "com.Slack",
+   "nachrichten": [
+    {
+     "von": "Kim",
+     "text": "Urlaub vom 21.12. bis 2.1. – bin dann nicht erreichbar",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-21",
+    "titel": [
+     "Urlaub"
+    ],
+    "allDay": true
+   }
+  },
+  {
+   "id": "s16",
+   "kategorie": "kein_termin",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Lukas",
+     "text": "Gestern war echt schön beim Bowling, danke nochmal!",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "NONE"
+   }
+  },
+  {
+   "id": "s17",
+   "kategorie": "wiederholung",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Praxis Physio",
+     "text": "Physio ist ab jetzt immer donnerstags um 7:45",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-10T07:45",
+    "titel": [
+     "Physio"
+    ]
+   }
+  },
+  {
+   "id": "s18",
+   "kategorie": "email",
+   "sprache": "de",
+   "quelle": "Gmail",
+   "paket": "com.google.android.gm",
+   "nachrichten": [
+    {
+     "von": "Restaurant Seeblick",
+     "text": "Ihre Reservierung im Restaurant Seeblick für 4 Personen am 12.12.2026 um 19:00 Uhr ist bestätigt.",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-12T19:00",
+    "titel": [
+     "Reservierung",
+     "Seeblick"
+    ],
+    "ort": "Seeblick"
+   }
+  },
+  {
+   "id": "s19",
+   "kategorie": "online",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Vermieter Krause",
+     "text": "Zoom-Call mit dem Vermieter übermorgen 11 Uhr: https://zoom.us/j/123456789",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-05T11:00",
+    "titel": [
+     "Zoom",
+     "Vermieter",
+     "Call"
+    ],
+    "ortLeer": true
+   }
+  },
+  {
+   "id": "s20",
+   "kategorie": "kein_termin",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Anna Berger",
+     "text": "Bin in 10 min da",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "NONE"
+   }
+  },
+  {
+   "id": "s21",
+   "kategorie": "verabredung",
+   "sprache": "en",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Sam",
+     "text": "Lunch tomorrow at 12:30 at Rosie's? 🥗",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T12:30",
+    "titel": [
+     "Lunch"
+    ],
+    "ort": "Rosie"
+   }
+  },
+  {
+   "id": "s22",
+   "kategorie": "email",
+   "sprache": "en",
+   "quelle": "Gmail",
+   "paket": "com.google.android.gm",
+   "nachrichten": [
+    {
+     "von": "City Dental",
+     "text": "Your appointment at City Dental is confirmed for Monday, December 7, 2026 at 3:00 PM.",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-07T15:00",
+    "titel": [
+     "appointment",
+     "Dental"
+    ]
+   }
+  },
+  {
+   "id": "s23",
+   "kategorie": "aufgabe",
+   "sprache": "en",
+   "quelle": "Slack",
+   "paket": "com.Slack",
+   "nachrichten": [
+    {
+     "von": "Priya",
+     "text": "Can you send me the slides by Friday EOD?",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "TASK",
+    "due": "2026-12-04",
+    "titel": [
+     "slides"
+    ]
+   }
+  },
+  {
+   "id": "s24",
+   "kategorie": "verschiebung",
+   "sprache": "en",
+   "quelle": "Slack",
+   "paket": "com.Slack",
+   "nachrichten": [
+    {
+     "von": "Priya",
+     "text": "Sprint planning moved to next Tuesday 10-11am, room Atlas",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-08T10:00",
+    "titel": [
+     "Sprint planning"
+    ],
+    "end": "2026-12-08T11:00",
+    "ort": "Atlas"
+   }
+  },
+  {
+   "id": "s25",
+   "kategorie": "zustellung",
+   "sprache": "en",
+   "quelle": "Messages",
+   "paket": "com.google.android.apps.messaging",
+   "nachrichten": [
+    {
+     "von": "Parcel Service",
+     "text": "Your parcel was delivered today and left with your neighbour.",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "NONE"
+   }
+  },
+  {
+   "id": "s26",
+   "kategorie": "absage",
+   "sprache": "en",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Chris",
+     "text": "sorry cant make it tonight, lets do next week",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "NONE"
+   }
+  },
+  {
+   "id": "s27",
+   "kategorie": "email",
+   "sprache": "en",
+   "quelle": "Gmail",
+   "paket": "com.google.android.gm",
+   "nachrichten": [
+    {
+     "von": "Lufthansa",
+     "text": "Flight LH 2034 MUC → HAM departs Sat 12 Dec 2026 at 07:10",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-12T07:10",
+    "titel": [
+     "Flight",
+     "LH 2034"
+    ]
+   }
+  },
+  {
+   "id": "s28",
+   "kategorie": "gemischt",
+   "sprache": "mix",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Elif",
+     "text": "Meeting morgen 9 Uhr im Office, bring the contract pls",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T09:00",
+    "titel": [
+     "Meeting"
+    ]
+   }
+  },
+  {
+   "id": "s29",
+   "kategorie": "gemischt",
+   "sprache": "mix",
+   "quelle": "Telegram",
+   "paket": "org.telegram.messenger",
+   "nachrichten": [
+    {
+     "von": "Noah",
+     "text": "Hey, Friday 7pm Kneipenquiz im Goldenen Hirsch? 🍻",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T19:00",
+    "titel": [
+     "Kneipenquiz",
+     "Quiz"
+    ],
+    "ort": "Goldenen Hirsch"
+   }
+  },
+  {
+   "id": "s30",
+   "kategorie": "neue_sprache",
+   "sprache": "ja",
+   "quelle": "Telegram",
+   "paket": "org.telegram.messenger",
+   "nachrichten": [
+    {
+     "von": "Yuki",
+     "text": "明日15時に渋谷で打ち合わせしましょう",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T15:00",
+    "titel": [
+     "打ち合わせ"
+    ]
+   }
+  },
+  {
+   "id": "s31",
+   "kategorie": "neue_sprache",
+   "sprache": "ja",
+   "quelle": "Telegram",
+   "paket": "org.telegram.messenger",
+   "nachrichten": [
+    {
+     "von": "Yuki",
+     "text": "来週の金曜日、19時から忘年会です🍻",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-11T19:00",
+    "titel": [
+     "忘年会"
+    ]
+   }
+  },
+  {
+   "id": "s32",
+   "kategorie": "neue_sprache",
+   "sprache": "zh",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Li Wei",
+     "text": "明天下午3点在星巴克见面吧",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T15:00",
+    "titel": [
+     "见面"
+    ],
+    "ort": "星巴克"
+   }
+  },
+  {
+   "id": "s33",
+   "kategorie": "neue_sprache",
+   "sprache": "zh",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Li Wei",
+     "text": "周六晚上7点聚餐，别忘了",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-05T19:00",
+    "titel": [
+     "聚餐"
+    ]
+   }
+  },
+  {
+   "id": "s34",
+   "kategorie": "neue_sprache",
+   "sprache": "ru",
+   "quelle": "Telegram",
+   "paket": "org.telegram.messenger",
+   "nachrichten": [
+    {
+     "von": "Олег",
+     "text": "Встреча в пятницу в 15:00 в офисе",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T15:00",
+    "titel": [
+     "Встреча"
+    ]
+   }
+  },
+  {
+   "id": "s35",
+   "kategorie": "neue_sprache",
+   "sprache": "ru",
+   "quelle": "Telegram",
+   "paket": "org.telegram.messenger",
+   "nachrichten": [
+    {
+     "von": "Олег",
+     "text": "Завтра в 9 утра приём у врача",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T09:00",
+    "titel": [
+     "приём",
+     "врач"
+    ]
+   }
+  },
+  {
+   "id": "s36",
+   "kategorie": "neue_sprache",
+   "sprache": "ru",
+   "quelle": "Telegram",
+   "paket": "org.telegram.messenger",
+   "nachrichten": [
+    {
+     "von": "Олег",
+     "text": "Собрание отменяется, не приходите",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "NONE"
+   }
+  },
+  {
+   "id": "s37",
+   "kategorie": "neue_sprache",
+   "sprache": "tr",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Emre",
+     "text": "Yarın saat 14:00'te toplantı var",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T14:00",
+    "titel": [
+     "toplantı"
+    ]
+   }
+  },
+  {
+   "id": "s38",
+   "kategorie": "neue_sprache",
+   "sprache": "tr",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Emre",
+     "text": "Cuma akşam 8'de yemeğe gelir misin?",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T20:00",
+    "titel": [
+     "yeme"
+    ]
+   }
+  },
+  {
+   "id": "s39",
+   "kategorie": "neue_sprache",
+   "sprache": "tr",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Emre",
+     "text": "Günaydın! Nasılsın?",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "NONE"
+   }
+  },
+  {
+   "id": "s40",
+   "kategorie": "aufgabe",
+   "sprache": "de",
+   "quelle": "Gmail",
+   "paket": "com.google.android.gm",
+   "nachrichten": [
+    {
+     "von": "Hausverwaltung",
+     "text": "Bitte senden Sie die unterschriebene Vollmacht bis 15.12.2026 zurück.",
+     "min": 0
+    }
+   ],
+   "erwartet": {
+    "kind": "TASK",
+    "due": "2026-12-15",
+    "titel": [
+     "Vollmacht"
+    ]
+   }
+  },
+  {
+   "id": "m01",
+   "kategorie": "mehrfach_gruppe",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "gruppe": "Laufgruppe",
+   "nachrichten": [
+    {
+     "von": "Anna",
+     "text": "Treffen Freitag?",
+     "min": 0
+    },
+    {
+     "von": "Ben",
+     "text": "lieber 18 Uhr",
+     "min": 5
+    },
+    {
+     "von": "Anna",
+     "text": "doch im Café Mondschein",
+     "min": 9
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T18:00",
+    "titel": [
+     "Treffen"
+    ],
+    "ort": "Mondschein",
+    "notiz": [
+     "lieber 18 Uhr"
+    ]
+   }
+  },
+  {
+   "id": "m02",
+   "kategorie": "mehrfach",
+   "sprache": "de",
+   "quelle": "Signal",
+   "paket": "org.thoughtcrime.securesms",
+   "nachrichten": [
+    {
+     "von": "Lea",
+     "text": "Lust auf Brunch am Sonntag?",
+     "min": 0
+    },
+    {
+     "von": "Lea",
+     "text": "11 Uhr?",
+     "min": 3
+    },
+    {
+     "von": "Lea",
+     "text": "bei Frieda's Café",
+     "min": 4
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-06T11:00",
+    "titel": [
+     "Brunch"
+    ],
+    "ort": "Frieda"
+   }
+  },
+  {
+   "id": "m03",
+   "kategorie": "mehrfach_gruppe",
+   "sprache": "de",
+   "quelle": "Telegram",
+   "paket": "org.telegram.messenger",
+   "gruppe": "Band",
+   "nachrichten": [
+    {
+     "von": "Max",
+     "text": "Probe diese Woche?",
+     "min": 0
+    },
+    {
+     "von": "Jonas",
+     "text": "Samstag geht bei mir",
+     "min": 4
+    },
+    {
+     "von": "Max",
+     "text": "ok 15 Uhr im Proberaum",
+     "min": 7
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-05T15:00",
+    "titel": [
+     "Probe"
+    ],
+    "ort": "Proberaum"
+   }
+  },
+  {
+   "id": "m04",
+   "kategorie": "mehrfach_korrektur",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Tom",
+     "text": "Morgen 19 Uhr Kino?",
+     "min": 0
+    },
+    {
+     "von": "Tom",
+     "text": "ach nee, lieber 20 Uhr",
+     "min": 6
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T20:00",
+    "titel": [
+     "Kino"
+    ]
+   }
+  },
+  {
+   "id": "m05",
+   "kategorie": "mehrfach_absage",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "gruppe": "Familie",
+   "nachrichten": [
+    {
+     "von": "Papa",
+     "text": "Sonntag 12 Uhr Mittagessen bei uns?",
+     "min": 0
+    },
+    {
+     "von": "Mama",
+     "text": "Klingt gut!",
+     "min": 10
+    },
+    {
+     "von": "Papa",
+     "text": "Sorry, wir müssen das Mittagessen absagen, Oma ist krank",
+     "min": 60
+    }
+   ],
+   "erwartet": {
+    "kind": "NONE"
+   }
+  },
+  {
+   "id": "m06",
+   "kategorie": "mehrfach_gruppe",
+   "sprache": "en",
+   "quelle": "Slack",
+   "paket": "com.Slack",
+   "gruppe": "team-alpha",
+   "nachrichten": [
+    {
+     "von": "Priya",
+     "text": "Retro this week?",
+     "min": 0
+    },
+    {
+     "von": "Dan",
+     "text": "Thursday works",
+     "min": 3
+    },
+    {
+     "von": "Priya",
+     "text": "Thursday 4pm then, room Atlas",
+     "min": 5
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-03T16:00",
+    "titel": [
+     "Retro"
+    ],
+    "ort": "Atlas"
+   },
+   "begruendung": "Korrigiert 03.12.: \"this week\" + \"Thursday\" an einem Donnerstag (jetzt Do 10:00) ist heute 16 Uhr, nicht der nächste Donnerstag."
+  },
+  {
+   "id": "m07",
+   "kategorie": "mehrfach_korrektur",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Sophie",
+     "text": "Spieleabend am Samstag um 19 Uhr bei mir?",
+     "min": 0
+    },
+    {
+     "von": "Sophie",
+     "text": "Korrektur: erst um 20 Uhr",
+     "min": 15
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-05T20:00",
+    "titel": [
+     "Spieleabend"
+    ]
+   }
+  },
+  {
+   "id": "m08",
+   "kategorie": "mehrfach_gruppe",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "gruppe": "Kollegen",
+   "nachrichten": [
+    {
+     "von": "Kai",
+     "text": "Weihnachtsmarkt?",
+     "min": 0
+    },
+    {
+     "von": "Nina",
+     "text": "Mittwoch nach der Arbeit",
+     "min": 5
+    },
+    {
+     "von": "Kai",
+     "text": "18:30 am Haupteingang",
+     "min": 8
+    },
+    {
+     "von": "Nina",
+     "text": "👍",
+     "min": 9
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-09T18:30",
+    "titel": [
+     "Weihnachtsmarkt"
+    ],
+    "ort": "Haupteingang"
+   }
+  },
+  {
+   "id": "m09",
+   "kategorie": "mehrfach_gemischt",
+   "sprache": "mix",
+   "quelle": "Telegram",
+   "paket": "org.telegram.messenger",
+   "nachrichten": [
+    {
+     "von": "Noah",
+     "text": "Dinner next Friday?",
+     "min": 0
+    },
+    {
+     "von": "Noah",
+     "text": "so um 19 Uhr",
+     "min": 2
+    },
+    {
+     "von": "Noah",
+     "text": "at Taverna Olympia",
+     "min": 3
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T19:00",
+    "titel": [
+     "Dinner",
+     "Essen"
+    ],
+    "ort": "Taverna Olympia"
+   },
+   "begruendung": "Korrigiert 03.12.: \"next Friday\" ist nach der festen App-Regel (TerminErkennungTest rel-03/rel-08) der kommende Freitag; Titel stehen in der App-Sprache, \"Essen\" für \"Dinner\" ist gewollt."
+  },
+  {
+   "id": "m10",
+   "kategorie": "mehrfach_ort",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Jana",
+     "text": "Kaffee morgen um 10?",
+     "min": 0
+    },
+    {
+     "von": "Jana",
+     "text": "im Café Lotte, Hauptstr. 3",
+     "min": 2
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T10:00",
+    "titel": [
+     "Kaffee"
+    ],
+    "ort": "Lotte"
+   }
+  },
+  {
+   "id": "m11",
+   "kategorie": "mehrfach_kein_termin",
+   "sprache": "de",
+   "quelle": "WhatsApp",
+   "paket": "com.whatsapp",
+   "nachrichten": [
+    {
+     "von": "Lukas",
+     "text": "Wie war dein Wochenende?",
+     "min": 0
+    },
+    {
+     "von": "Lukas",
+     "text": "Wir waren am Samstag wandern",
+     "min": 2
+    },
+    {
+     "von": "Lukas",
+     "text": "War super 😄",
+     "min": 3
+    }
+   ],
+   "erwartet": {
+    "kind": "NONE"
+   }
+  },
+  {
+   "id": "m12",
+   "kategorie": "mehrfach_sprache",
+   "sprache": "ru",
+   "quelle": "Telegram",
+   "paket": "org.telegram.messenger",
+   "nachrichten": [
+    {
+     "von": "Олег",
+     "text": "Встретимся завтра?",
+     "min": 0
+    },
+    {
+     "von": "Олег",
+     "text": "в 18:00",
+     "min": 2
+    },
+    {
+     "von": "Олег",
+     "text": "в кафе Пушкин",
+     "min": 3
+    }
+   ],
+   "erwartet": {
+    "kind": "EVENT",
+    "start": "2026-12-04T18:00",
+    "titel": [
+     "Встре"
+    ],
+    "ort": "Пушкин"
+   }
+  }
+ ]
+}

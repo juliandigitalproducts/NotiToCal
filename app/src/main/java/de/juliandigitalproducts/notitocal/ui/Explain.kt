@@ -41,6 +41,7 @@ fun explainWhy(context: Context, d: Detection): String? {
     Why.GROUP -> context.getString(R.string.why_group)
     Why.PAUSED -> context.getString(R.string.why_paused)
     Why.LOCATION_ONLY -> context.getString(R.string.why_location_only)
+    Why.CONVERSATION -> context.getString(R.string.why_conversation, pct(d.whyValue))
   }
 }
 

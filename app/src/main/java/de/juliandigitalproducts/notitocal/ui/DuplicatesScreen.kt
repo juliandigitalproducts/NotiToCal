@@ -2028,7 +2028,8 @@ private fun EventDetailsDialog(
           Text("👥 ${event.attendees.joinToString(", ")}", style = MaterialTheme.typography.bodySmall)
         }
         if (event.reminderMinutes.isNotEmpty()) {
-          Text("🔔 ${event.reminderMinutes.joinToString { "$it Min." }}", style = MaterialTheme.typography.bodySmall)
+          val res = LocalResources.current
+          Text("🔔 ${event.reminderMinutes.joinToString { res.getString(R.string.interval_minutes, it) }}", style = MaterialTheme.typography.bodySmall)
         }
         if (event.description.isNotBlank()) {
           HorizontalDivider()

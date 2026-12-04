@@ -32,8 +32,9 @@ class StyleTemplateTest {
 
   @Test fun unknownIdFallsBackAndPreviewUsesTheFormat() {
     assertEquals("event_clean", StyleTemplates.event("missing").id)
-    assertEquals(5, StyleTemplates.events.size)
-    assertEquals(5, StyleTemplates.tasks.size)
+    // 0.1.9: + event_chat (group chats), event_summary (detailed), task_due.
+    assertEquals(7, StyleTemplates.events.size)
+    assertEquals(6, StyleTemplates.tasks.size)
     val pin = StyleTemplates.preview(StyleTemplates.event("event_pin"))
     assertTrue(pin.title.startsWith("📌"))
     assertTrue(pin.description.startsWith("📍"))

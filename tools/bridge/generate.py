@@ -6,7 +6,7 @@
   python3 tools/bridge/generate.py      (run from the repository root)
 
 template.py holds the code, strings.json the console and API texts for each language. The output is
-assets/bridge_scripts/notitocal_telegram_bridge_<lang>.py (7 languages) and assets/notitocal_telegram_bridge.py
+assets/bridge_scripts/notitocal_telegram_bridge_<lang>.py (11 languages) and assets/notitocal_telegram_bridge.py
 (German, the fallback the app uses when no language is chosen). Edit the template or the strings, never the output.
 """
 import json
@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent.parent / "app/src/main/assets"
-LANGS = ["de", "en", "es", "fr", "it", "pl", "pt"]
+LANGS = ["de", "en", "es", "fr", "it", "ja", "pl", "pt", "ru", "tr", "zh"]
 
 
 def render(lang, script_name, strings):

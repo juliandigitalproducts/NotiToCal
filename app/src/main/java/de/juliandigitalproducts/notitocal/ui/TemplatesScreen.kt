@@ -45,6 +45,7 @@ import de.juliandigitalproducts.notitocal.analysis.PipelineA
 import de.juliandigitalproducts.notitocal.model.runSafely
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.juliandigitalproducts.notitocal.R
 import de.juliandigitalproducts.notitocal.analysis.LocationEnricher
@@ -241,7 +242,7 @@ fun TemplatesScreen(onBack: () -> Unit) {
     StyleTemplates.events.forEach { template ->
       val variant = when (template.id) {
         "event_clean", "event_focus", "event_brief" -> pipelineAResult?.styleVariants?.compact
-        "event_formal", "event_pin" -> pipelineAResult?.styleVariants?.detailed
+        "event_formal", "event_pin", "event_summary" -> pipelineAResult?.styleVariants?.detailed
         else -> pipelineAResult?.styleVariants?.standard
       }
       TemplateCard(
@@ -308,10 +309,10 @@ private fun TemplateCard(
           modifier = Modifier.fillMaxWidth(),
         ) {
           Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(preview.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+            Text(preview.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(preview.whenLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            preview.location?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text(preview.description, style = MaterialTheme.typography.bodySmall, maxLines = 3)
+            preview.location?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Text(preview.description, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
           }
         }
       }
@@ -326,9 +327,12 @@ private fun templateName(template: StyleTemplate): String = stringResource(when 
   "event_brief" -> R.string.template_event_brief
   "event_formal" -> R.string.template_event_formal
   "event_focus" -> R.string.template_event_focus
+  "event_chat" -> R.string.template_event_chat
+  "event_summary" -> R.string.template_event_summary
   "task_check" -> R.string.template_task_check
   "task_todo" -> R.string.template_task_todo
   "task_next" -> R.string.template_task_next
   "task_note" -> R.string.template_task_note
+  "task_due" -> R.string.template_task_due
   else -> R.string.template_task_plain
 })

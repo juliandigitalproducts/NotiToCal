@@ -24,8 +24,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.Alignment
-import de.juliandigitalproducts.notitocal.data.AppJson
-import de.juliandigitalproducts.notitocal.data.SettingsBackup
+import de.juliandigitalproducts.notitocal.data.BackupExport
+import de.juliandigitalproducts.notitocal.data.BackupOptions
 import de.juliandigitalproducts.notitocal.data.BackupCrypto
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.material3.HorizontalDivider
@@ -131,6 +131,16 @@ fun PrivacyScreen(
     SettingGroupCard(title = stringResource(R.string.about)) {
       InfoCard("NotiToCal ${BuildConfig.VERSION_NAME}", stringResource(R.string.about_body), icon = Icons.Filled.Info)
       if (BuildConfig.PREVIEW_SIGNED) Hint(stringResource(R.string.preview_signed))
+      // The app has no own language list: Android 13+ offers a per-app language page (fed by the generated locales_config).
+      if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+        TextButton(
+          onClick = {
+            val intent = android.content.Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
+            runCatching { context.startActivity(intent) }
+          },
+          modifier = Modifier.padding(horizontal = 12.dp),
+        ) { Text(stringResource(R.string.app_language)) }
+      }
       Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
         TextButton(onClick = {}, enabled = false, modifier = Modifier.padding(horizontal = 4.dp)) { Text(stringResource(R.string.source_code)) }
         TextButton(onClick = { Ui.openUrl(context, WEBSITE) }) { Text(stringResource(R.string.website)) }
@@ -192,8 +202,21 @@ fun BackupContent() {
   var includeAiCsv by remember { mutableStateOf(true) }
   var includePlaces by remember { mutableStateOf(true) }
   val placeCount by produceState(0) { value = withContext(Dispatchers.IO) { runSafely { PlaceStore.get(context).count() }.getOrDefault(0) } }
-  val withPlaces = includePlaces && placeCount > 0
-  val needsPassword = includeSecrets || withPlaces
+  var includeHistory by remember { mutableStateOf(true) }
+  val historyCount by produceState(0) { value = withContext(Dispatchers.IO) { runSafely { Ui.app.log.count() }.getOrDefault(0) } }
+  var includeDuplicates by remember { mutableStateOf(true) }
+  var includeWidgets by remember { mutableStateOf(true) }
+  // Screenshots and models make the file large: off unless chosen.
+  var includeScreenshots by remember { mutableStateOf(false) }
+  var includeModels by remember { mutableStateOf(false) }
+  val inventory by produceState<BackupExport.Inventory?>(null) { value = withContext(Dispatchers.IO) { runSafely { BackupExport.inventory(context) }.getOrNull() } }
+  val options = BackupOptions(
+    secrets = includeSecrets, places = includePlaces, history = includeHistory, duplicates = includeDuplicates,
+    screenshots = includeScreenshots && includeHistory, widgets = includeWidgets, models = includeModels,
+  )
+  val needsPassword = BackupExport.needsPassword(options, placeCount > 0, historyCount > 0)
+  val asArchive = (options.screenshots && (inventory?.screenshotCount ?: 0) > 0) || (options.models && inventory?.models.orEmpty().isNotEmpty())
+  var exporting by remember { mutableStateOf(false) }
   val storedSecretCount = remember(includeSecrets) { Ui.app.secrets.all().size }
 
   val exportCsvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
@@ -210,28 +233,25 @@ fun BackupContent() {
     }
   }
 
-  val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+  val writeBackup: (android.net.Uri?) -> Unit = { uri ->
     if (uri != null) {
+      exporting = true
       scope.launch(Dispatchers.IO) {
-        val allSecrets = if (includeSecrets) BackupCrypto.sanitize(Ui.app.secrets.all()) else emptyMap()
-        val passwordOk = exportPassword.length >= BackupCrypto.MIN_PASSWORD
-        val backup = SettingsBackup(
-          settings = Ui.app.settings.current,
-          secrets = emptyMap(),
-          secretsEncrypted = if (includeSecrets && passwordOk) BackupCrypto.encrypt(allSecrets, exportPassword) else null,
-          // The location history shows where the user lives and goes: it only ever leaves the app encrypted.
-          placesEncrypted = if (includePlaces && passwordOk) BackupRestore.encryptPlaces(context, exportPassword) else null,
-          ignoredDuplicates = de.juliandigitalproducts.notitocal.output.CalendarDuplicates.loadIgnoredSignatures(context),
-          mergeHistory = de.juliandigitalproducts.notitocal.output.CalendarDuplicates.loadHistoryRecords(context),
-        )
-        val json = AppJson.encodeToString(SettingsBackup.serializer(), backup)
         val ok = runSafely {
-          context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+          context.contentResolver.openOutputStream(uri)?.use { out ->
+            BackupExport.write(context, out, options, exportPassword, Ui.app.settings.current, Ui.app.secrets.all(), Ui.app.log)
+          } ?: error("no output")
         }.isSuccess
+        exporting = false
         message = resources.getString(if (ok) R.string.backup_export_success else R.string.backup_import_error)
       }
     }
   }
+  val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json"), writeBackup)
+  // With screenshots or models the backup is a ZIP file (BackupArchive).
+  val exportArchiveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip"), writeBackup)
+
+  if (exporting) BackupBusyDialog(R.string.backup_export_running)
 
   val importBackup = rememberBackupImport()
 
@@ -254,7 +274,7 @@ fun BackupContent() {
       Hint(stringResource(R.string.backup_full_scope_hint, storedSecretCount))
       Row(Modifier.fillMaxWidth().padding(horizontal = Gaps.Inner, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(
-          onClick = { exportLauncher.launch("notitocal-settings-backup.json") },
+          onClick = { if (asArchive) exportArchiveLauncher.launch("notitocal-backup.zip") else exportLauncher.launch("notitocal-settings-backup.json") },
           enabled = !needsPassword || exportPassword.length >= BackupCrypto.MIN_PASSWORD,
           modifier = Modifier.weight(1f),
         ) {
@@ -272,10 +292,36 @@ fun BackupContent() {
         }
       }
 
+      Hint(stringResource(R.string.backup_choose_parts))
       SettingSwitch(stringResource(R.string.backup_include_secrets), includeSecrets, stringResource(R.string.backup_include_secrets_body)) { includeSecrets = it }
       if (placeCount > 0) {
         SettingSwitch(stringResource(R.string.backup_include_places), includePlaces, stringResource(R.string.backup_include_places_body, placeCount)) { includePlaces = it }
       }
+      if (historyCount > 0) {
+        SettingSwitch(stringResource(R.string.backup_include_history), includeHistory, stringResource(R.string.backup_include_history_body, historyCount)) { includeHistory = it }
+      }
+      SettingSwitch(stringResource(R.string.backup_include_duplicates), includeDuplicates, stringResource(R.string.backup_include_duplicates_body)) { includeDuplicates = it }
+      inventory?.let { inv ->
+        if (inv.widgetCount > 0) {
+          SettingSwitch(stringResource(R.string.backup_include_widgets), includeWidgets, stringResource(R.string.backup_include_widgets_body, inv.widgetCount)) { includeWidgets = it }
+        }
+        if (inv.screenshotCount > 0) {
+          SettingSwitch(
+            stringResource(R.string.backup_include_screenshots),
+            includeScreenshots && includeHistory,
+            stringResource(R.string.backup_include_screenshots_body, inv.screenshotCount, android.text.format.Formatter.formatShortFileSize(context, inv.screenshotBytes)),
+            enabled = includeHistory,
+          ) { includeScreenshots = it }
+        }
+        if (inv.models.isNotEmpty()) {
+          SettingSwitch(
+            stringResource(R.string.backup_include_models),
+            includeModels,
+            stringResource(R.string.backup_include_models_body, inv.models.joinToString { it.name }, android.text.format.Formatter.formatShortFileSize(context, inv.modelBytes)),
+          ) { includeModels = it }
+        }
+      }
+      if (asArchive) Hint(stringResource(R.string.backup_archive_hint))
       if (needsPassword) {
         SettingText(stringResource(R.string.backup_password), exportPassword, secret = true, supporting = pluralStringResource(R.plurals.backup_password_hint, BackupCrypto.MIN_PASSWORD, BackupCrypto.MIN_PASSWORD)) { exportPassword = it }
       }

@@ -224,6 +224,9 @@ class PlaceStore(context: Context) : SQLiteOpenHelper(context, "places.db", null
 
   fun home(): Place? = readableDatabase.query("places", COLUMNS, "kind = ?", arrayOf(VenueKind.HOME.name), null, null, "visits DESC", "1").use { it.firstPlace() }
 
+  /** The work place from the imported timeline ("im Büro"), if any. */
+  fun work(): Place? = readableDatabase.query("places", COLUMNS, "kind = ?", arrayOf(VenueKind.WORK.name), null, null, "visits DESC", "1").use { it.firstPlace() }
+
   fun clear() {
     writableDatabase.delete("places", null, null)
   }

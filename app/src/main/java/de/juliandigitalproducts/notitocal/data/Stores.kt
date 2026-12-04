@@ -354,6 +354,73 @@ class LogRepository(context: Context) : SQLiteOpenHelper(context, "notitocal.db"
   /** Every stored entry (export, statistics, bug report) – not capped like [entries]. */
   fun allEntries(): List<LogEntry> = query("SELECT $COLUMNS FROM log ORDER BY created DESC")
 
+  /**
+   * The whole message history for a backup, oldest first (statistics and the overview are computed from it).
+   * [screenshotName] names the backup entry of a row's stored screenshot, or returns null to leave it out.
+   */
+  fun exportHistory(screenshotName: (Long) -> String? = { null }): List<HistoryRecord> {
+    val list = mutableListOf<HistoryRecord>()
+    readableDatabase.rawQuery(
+      "SELECT created, source, pkg, app, sender, text, detection, status, result, hash, grp, id FROM log ORDER BY created, id",
+      null,
+    ).use { c ->
+      while (c.moveToNext()) list += HistoryRecord(
+        created = c.getLong(0), source = c.getString(1).orEmpty(), pkg = c.getString(2).orEmpty(), app = c.getString(3).orEmpty(),
+        sender = c.getString(4).orEmpty(), text = c.getString(5).orEmpty(), detection = c.getString(6) ?: "{}",
+        status = c.getString(7).orEmpty(), result = c.getString(8).orEmpty(), hash = c.getString(9).orEmpty(), isGroup = c.getInt(10) == 1,
+        screenshot = screenshotName(c.getLong(11)),
+      )
+    }
+    return list
+  }
+
+  /** What [importHistory] did: rows added, and the new log id of every added row that brings a screenshot. */
+  data class HistoryImport(val added: Int, val screenshotIds: Map<String, Long>)
+
+  /**
+   * Adds the rows of a backup to the history and to the duplicate index, so a restored app shows its statistics and
+   * does not add the same messages again. Rows that are already there (same time, fingerprint, app and sender – a
+   * backup imported twice) are skipped.
+   */
+  @Synchronized
+  fun importHistory(records: List<HistoryRecord>): HistoryImport {
+    if (records.isEmpty()) return HistoryImport(0, emptyMap())
+    val db = writableDatabase
+    val existing = HashSet<String>()
+    fun key(created: Long, hash: String, pkg: String, sender: String) = "$created\u0000$hash\u0000$pkg\u0000$sender"
+    db.rawQuery("SELECT created, hash, pkg, sender FROM log", null).use { c ->
+      while (c.moveToNext()) existing += key(c.getLong(0), c.getString(1).orEmpty(), c.getString(2).orEmpty(), c.getString(3).orEmpty())
+    }
+    var added = 0
+    val screenshots = HashMap<String, Long>()
+    db.beginTransaction()
+    try {
+      for (r in records) {
+        if (r.created <= 0 || !existing.add(key(r.created, r.hash, r.pkg, r.sender))) continue
+        val detection = runSafely { AppJson.decodeFromString(Detection.serializer(), r.detection) }.getOrDefault(Detection())
+        val status = runSafely { Status.valueOf(r.status) }.getOrDefault(Status.IGNORED)
+        val source = runSafely { SourceType.valueOf(r.source) }.getOrDefault(SourceType.MANUAL)
+        val id = db.insert("log", null, ContentValues().apply {
+          put("created", r.created); put("source", source.name)
+          put("pkg", r.pkg); put("app", r.app); put("sender", r.sender); put("text", r.text)
+          put("grp", if (r.isGroup) 1 else 0)
+          put("detection", AppJson.encodeToString(Detection.serializer(), detection))
+          put("status", status.name); put("result", r.result); put("hash", r.hash)
+        })
+        if (id > 0) {
+          writeHash(db, hashRecord(id, r.created, r.hash, status, detection, r.text))
+          r.screenshot?.let { screenshots[it] = id }
+          added++
+        }
+      }
+      db.setTransactionSuccessful()
+    } finally {
+      db.endTransaction()
+    }
+    if (added > 0) reload()
+    return HistoryImport(added, screenshots)
+  }
+
   /** Entries created at or after [since], newest first (duplicate check beyond the in-memory list). */
   fun entriesSince(since: Long, limit: Int = 2000): List<LogEntry> =
     query("SELECT $COLUMNS FROM log WHERE created >= ? ORDER BY created DESC LIMIT $limit", arrayOf(since.toString()))
@@ -599,6 +666,9 @@ class LogRepository(context: Context) : SQLiteOpenHelper(context, "notitocal.db"
 }
 
 const val SCREENSHOT_DIR = "screenshots"
+
+/** The stored screenshot of log row [id] (it may not exist). */
+fun screenshotFile(context: Context, id: Long) = java.io.File(java.io.File(context.filesDir, SCREENSHOT_DIR), "screenshot_$id.jpg")
 
 /** Log id encoded in a stored screenshot file name ("screenshot_<id>.jpg"), or null for foreign files. */
 fun screenshotId(fileName: String): Long? =

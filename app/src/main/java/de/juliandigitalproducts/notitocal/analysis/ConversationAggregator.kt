@@ -62,6 +62,8 @@ object ConversationAggregator {
     val peopleTitle: String? = null,
     /** All messages of the thread together (place search: "Kino" in one message, "Marktplatz" in another). */
     val threadText: String = "",
+    /** The messages that carry the plan (day, time, place, what), oldest first: the notes of the event. */
+    val planMessages: List<SessionMessage> = emptyList(),
     /** A message wrote the day ("morgen", "der 4te"); false when [date] is only guessed from a lone time ("14 Uhr"). */
     val dateWritten: Boolean = true,
     /** Part of the thread was joined after a long pause on weak evidence: a local model should confirm it. */
@@ -84,6 +86,9 @@ object ConversationAggregator {
 
   /** A plan in a chat may take a while ("Kino?" on Monday, "der 4te" on Friday): two weeks. */
   const val DEFAULT_WINDOW_MILLIS = 14 * 24 * 60 * 60 * 1000L
+
+  /** At most this many messages of a thread go into the notes of the assembled event. */
+  const val MAX_NOTE_MESSAGES = 10
 
   /** Up to this many people are named in the title, more get the group's name. */
   const val MAX_NAMED_PEOPLE = 3
@@ -431,18 +436,24 @@ object ConversationAggregator {
     if (status == ThreadStatus.CANCELLED) confidence = minOf(confidence, 0.4)
 
     // Without a topic it is a get-together. Cinema and get-togethers carry their hours: "Kino (18–22 Uhr)".
+    // A more specific occasion of the chat ("Probe", "Weihnachtsmarkt", "Brunch") names it better than a general
+    // activity ("Treffen", "Essen", "Termin") – Erkennungstest 03.12.2026.
+    val specific = messages.firstNotNullOfOrNull { RuleEngine.topicWord(it.text) }
+    if (specific != null) hasTopic = true
     val activity = topic ?: Activity.GET_TOGETHER
-    val title = activity.title(lang)
+    val title = if (specific != null && (topic == null || topic in setOf(Activity.MEAL, Activity.GET_TOGETHER, Activity.APPOINTMENT))) specific else activity.title(lang)
     val spanStart = startTime
     val spanEnd = endTime
-    val finalTitle = if (spanStart != null && spanEnd != null && activity in setOf(Activity.CINEMA, Activity.GET_TOGETHER)) {
+    val finalTitle = if (spanStart != null && spanEnd != null && title == activity.title(lang) && activity in setOf(Activity.CINEMA, Activity.GET_TOGETHER)) {
       Wording.titleWithHours(lang, title, spanStart, spanEnd)
     } else {
       title
     }
 
     val chatName = messages.firstNotNullOfOrNull { m -> m.sender.indexOf(" @ ").takeIf { it >= 0 }?.let { m.sender.substring(it + 3).trim() } }
-    val participants = messages.mapNotNull { personOf(it.sender) }.filter { it != chatName }.distinct()
+    // First names without emoji: "Kino mit Anna und Tom", not "Kino mit Anna❤️ und Tom Becker".
+    val participants = messages.mapNotNull { personOf(it.sender) }.filter { it != chatName }
+      .map { TitleBuilder.firstName(it) ?: TitleBuilder.cleanName(it) }.filter { it.isNotBlank() }.distinct()
 
     return AggregatedSlotState(
       topicTitle = title,
@@ -450,6 +461,7 @@ object ConversationAggregator {
       chatName = chatName,
       peopleTitle = peopleTitle(lang, title, participants, chatName),
       threadText = messages.joinToString("\n") { it.text },
+      planMessages = messages.filter { aboutThePlan(it.text, nowDateTime) }.ifEmpty { messages }.takeLast(MAX_NOTE_MESSAGES),
       dateWritten = dateWritten,
       uncertain = chain.uncertain,
       dormant = chain.dormant,

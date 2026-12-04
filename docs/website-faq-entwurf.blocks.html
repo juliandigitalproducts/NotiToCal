@@ -1,0 +1,259 @@
+<!-- Entwurf NotiToCal-FAQ, Stand 03.12.2026 (Branch website-faq-entwurf). Nicht live. Ersetzt den Abschnitt "anchor":"faq" auf Seite ID 6. Vor dem Einspielen alle [[PLATZHALTER: ...]] füllen oder entfernen und diesen Kommentar löschen. -->
+<!-- wp:group {"tagName":"section","anchor":"faq","className":"ntc-section ntc-faq","metadata":{"name":"FAQ"}} -->
+<section id="faq" class="wp-block-group ntc-section ntc-faq"><!-- wp:group {"className":"ntc-wrap ntc-wrap\u002d\u002dnarrow"} -->
+<div class="wp-block-group ntc-wrap ntc-wrap--narrow"><!-- wp:group {"className":"ntc-head"} -->
+<div class="wp-block-group ntc-head"><!-- wp:paragraph {"className":"ntc-kicker","metadata":{"name":"TEXT-AUGUST: Kicker FAQ"}} -->
+<p class="ntc-kicker">FAQ</p>
+<!-- /wp:paragraph -->
+<!-- wp:heading {"className":"ntc-h2","metadata":{"name":"TEXT-AUGUST: Überschrift FAQ"}} -->
+<h2 class="wp-block-heading ntc-h2">Häufige Fragen</h2>
+<!-- /wp:heading -->
+</div>
+<!-- /wp:group -->
+<!-- wp:group {"className":"ntc-faq__list"} -->
+<div class="wp-block-group ntc-faq__list"><!-- wp:heading {"level":3,"className":"ntc-h3 ntc-faq__group"} -->
+<h3 class="wp-block-heading ntc-h3 ntc-faq__group">Start und Installation</h3>
+<!-- /wp:heading -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Welche Android-Version brauche ich?</summary><!-- wp:paragraph -->
+<p>Android 12 oder neuer auf einem Gerät mit ARM-Prozessor. Es gibt zwei APKs: <code>arm64-v8a</code> für praktisch jedes Handy seit 2019 und <code>armeabi-v7a</code> für ältere 32-Bit-Geräte.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Gibt es NotiToCal im Play Store oder für das iPhone?</summary><!-- wp:paragraph -->
+<p>Nein. NotiToCal gibt es als APK zum direkten Installieren, nur für Android. Jede Version steht mit Prüfsummen auf der <a href="https://github.com/juliandigitalproducts/NotiToCal/releases">Release-Seite</a>.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Wie prüfe ich, ob die APK echt ist?</summary><!-- wp:paragraph -->
+<p>Zu jedem Release gehört <code>SHA256SUMS.txt</code> mit der Signatur <code>SHA256SUMS.txt.minisig</code>. So prüfst du:</p>
+<!-- /wp:paragraph -->
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li><code>minisign -Vm SHA256SUMS.txt -p minisign.pub</code></li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li><code>sha256sum -c --ignore-missing SHA256SUMS.txt</code></li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+<!-- wp:paragraph -->
+<p>Den öffentlichen Schlüssel findest du im Repository und als <a href="https://juliandigitalproducts.de/open/public/minisign.pub">minisign.pub auf juliandigitalproducts.de</a>.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Android meldet „eingeschränkte Einstellung“. Was tun?</summary><!-- wp:paragraph -->
+<p>Öffne App-Info › ⋮ › Eingeschränkte Einstellungen zulassen und erlaube danach den Benachrichtigungszugriff.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Kostet NotiToCal etwas?</summary><!-- wp:paragraph -->
+<p>Die App ist kostenlos und freie Software (GPL-3.0-or-later). Kosten entstehen nur, wenn du einen kostenpflichtigen KI-Dienst nutzt – dann rechnet der Anbieter direkt mit dir ab. Der Vorfilter schickt nur Nachrichten an die KI, die nach Termin oder Aufgabe aussehen.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:heading {"level":3,"className":"ntc-h3 ntc-faq__group"} -->
+<h3 class="wp-block-heading ntc-h3 ntc-faq__group">Erkennung, Stile und Workflows</h3>
+<!-- /wp:heading -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Woraus erkennt NotiToCal Termine?</summary><!-- wp:paragraph -->
+<p>Aus diesen Quellen, jeweils nur, wenn du sie einschaltest:</p>
+<!-- /wp:paragraph -->
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>Benachrichtigungen der Apps, die du auswählst, z. B. WhatsApp, Signal, Telegram, Threema, SMS/RCS, Gmail, Outlook, Teams, Slack und Discord</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>Screenshots aus gewählten Ordnern</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>Transkripte von Sprachnachrichten aus der App Anti-Vocale</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>E-Mails per IMAP (nur lesend)</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>Kalenderdateien (.ics) sowie Text oder Bilder, die du über „Teilen“ schickst</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Termin oder Aufgabe – was macht NotiToCal daraus?</summary><!-- wp:paragraph -->
+<p>Beides. Hat eine Nachricht eine Uhrzeit oder einen Zeitraum, wird sie ein Termin im Kalender. Eine Frist oder ein To-do wird eine Aufgabe, z. B. in Tasks.org, OpenTasks, Todoist oder Notion. Für beide stellst du getrennt ein, ob sie automatisch eingetragen, erst nachgefragt oder ignoriert werden.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Was sind Stile?</summary><!-- wp:paragraph -->
+<p>Ein Stil legt fest, wie Titel und Beschreibung eines Eintrags aussehen – ein Stil für Termine und einer für Aufgaben. Zum Beispiel schlicht ohne Emoji, mit 📌 und dem Ort in der ersten Zeile, förmlich mit „Betreff / Ort / Notizen“ oder als Fokusblock; bei Aufgaben mit ☐, „TODO:“ oder ⚡. Eine Live-Vorschau zeigt den Stil an einem eigenen Beispieltext. Du findest sie unter Einstellungen › Stile.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>Neu ab Version 0.1.9: „Gruppenchat“ (💬, der Ort oben, darunter, wer was geschrieben hat), „Übersicht“ (Uhrzeit, Ort und Notizen untereinander) und für Aufgaben „Mit Fälligkeit“ (⏰ mit Fälligkeitsdatum). Insgesamt gibt es 7 Stile für Termine und 6 für Aufgaben. Die Erkennung ist in jedem Stil gleich, der Stil ändert nur die Darstellung.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Funktioniert das auch in Gruppenchats und über mehrere Nachrichten?</summary><!-- wp:paragraph -->
+<p>Ja. Wird ein Treffen über mehrere Nachrichten abgesprochen („Freitag?“ – „lieber 18 Uhr“ – „im Café am Markt“), setzt NotiToCal den Termin daraus zusammen und übernimmt die Nachrichten zum Plan mit Absender in die Notizen. Gruppenchats kannst du auch ganz ausschließen oder für WhatsApp, SMS/RCS und Telegram nach Gruppen, Kontakten und Absendern filtern.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Wie sieht der Titel eines erkannten Termins aus?</summary><!-- wp:paragraph -->
+<p>Der Titel sagt, was, mit wem und wo – etwa „Kaffee mit Jonas im Café Mondschein“ statt eines abgeschnittenen Chatsatzes. Namen erscheinen nur mit Vornamen; mit „Absender im Titel“ aus stehen gar keine Namen im Titel.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Was passiert, wenn NotiToCal sich nicht sicher ist?</summary><!-- wp:paragraph -->
+<p>Dann fragt die App per Benachrichtigung nach, und du bestätigst oder verwirfst mit einem Tipp. Uhrzeiten, die nur geschätzt sind („heute Abend“ → 19:00), werden nie automatisch eingetragen, und die Notiz sagt, dass die Zeit geschätzt ist. Wie vorsichtig die App ist, stellst du mit der Strenge ein: Locker, Ausgewogen oder Streng – oder fein im erweiterten Modus.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:heading {"level":3,"className":"ntc-h3 ntc-faq__group"} -->
+<h3 class="wp-block-heading ntc-h3 ntc-faq__group">Sprachen</h3>
+<!-- /wp:heading -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>In welchen Sprachen gibt es NotiToCal?</summary><!-- wp:paragraph -->
+<p>Die Oberfläche gibt es auf:</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>Deutsch, Englisch, Französisch, Spanisch, Italienisch, Portugiesisch, Polnisch, Japanisch, Chinesisch (vereinfacht), Russisch und Türkisch.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>NotiToCal folgt der Sprache deines Handys. Ab Android 13 kannst du für NotiToCal eine eigene Sprache wählen: in den Android-Einstellungen unter Apps › NotiToCal › Sprache oder direkt in der App unter Datenschutz & Info › Über › App-Sprache.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>In welchen Sprachen erkennt NotiToCal Termine?</summary><!-- wp:paragraph -->
+<p>Die Offline-Regeln verstehen Datum und Uhrzeit auf:</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>Deutsch, Englisch, Französisch, Spanisch, Italienisch, Portugiesisch, Polnisch und ab Version 0.1.9 auch Japanisch, Chinesisch, Russisch und Türkisch. In den vier neuen Sprachen verstehen die Regeln die üblichen Datums- und Zeitangaben. Bei ungewöhnlichen Formulierungen hilft eine KI.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>Dazu gehören auch Angaben wie „übermorgen“, „nächsten Freitag“ oder „halb 4“. Mit einer KI (auf dem Gerät, als Dienst oder im eigenen Netz) hängt die Erkennung weiterer Sprachen vom gewählten Modell ab. Oberfläche und Erkennung sind unabhängig: Eine Nachricht auf Englisch wird auch erkannt, wenn die App auf Deutsch eingestellt ist.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:heading {"level":3,"className":"ntc-h3 ntc-faq__group"} -->
+<h3 class="wp-block-heading ntc-h3 ntc-faq__group">Orte</h3>
+<!-- /wp:heading -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Wie kommt der Ort in den Termin?</summary><!-- wp:paragraph -->
+<p>Steht eine Adresse in der Nachricht, wird sie übernommen. Bei unvollständigen Angaben wie „Café Central“ oder „beim Italiener“ sucht NotiToCal die passende Adresse – zuerst in deinen früheren Terminen auf dem Handy, auf Wunsch im Standortverlauf auf dem Gerät und, wenn erlaubt, online bei OpenStreetMap.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>Unter „Orte automatisch ermitteln“ wählst du zwischen Schnell (nur Algorithmus), Mittel (KI nur bei Unsicherheit) und Gründlich (Algorithmus + KI). Bestehende Termine ohne vollständige Adresse lassen sich nachträglich ergänzen.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>Seit Version 0.1.9 erkennt NotiToCal auch Abkürzungen wie „Str.“, „Bhf.“ oder „Hbf.“, Adressen aus Deutschland, Österreich, der Schweiz, Großbritannien und den USA, Räume wie „Raum 2.14“ und ein Lokal vor der Adresse („Café Lotte, Hauptstr. 3“). Ein Online-Treffen bekommt keinen erfundenen Ort.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Rät NotiToCal Orte wie „bei mir“ oder „im Büro“?</summary><!-- wp:paragraph -->
+<p>Nein. Solche Angaben werden nur über Orte aufgelöst, die die App von dir kennt. Ein Ort, den eine KI vorschlägt, der aber nicht in der Nachricht steht, wird verworfen.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>Solche Angaben sucht NotiToCal auch nie im Internet. Kennt die App den Ort noch nicht, bleibt im Termin das, was in der Nachricht steht.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Was ist der Standortverlauf und brauche ich ihn?</summary><!-- wp:paragraph -->
+<p>Er ist optional und standardmäßig aus. Eingeschaltet merkt sich NotiToCal etwa einmal pro gewähltem Intervall deine ungefähre Position, damit „beim Italiener“ zu dem Italiener wird, zu dem du wirklich gehst. Alternativ kannst du einen Export der Google-Maps-Zeitachse importieren. Der Verlauf bleibt nur auf dem Handy, und du kannst ihn jederzeit löschen.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:heading {"level":3,"className":"ntc-h3 ntc-faq__group"} -->
+<h3 class="wp-block-heading ntc-h3 ntc-faq__group">Datenschutz und Offline</h3>
+<!-- /wp:heading -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Verlassen meine Nachrichten das Handy?</summary><!-- wp:paragraph -->
+<p>Mit den Offline-Regeln oder der KI auf dem Gerät nicht. Wählst du einen KI-Dienst oder eine KI auf einem eigenen Server, gehen die Nachrichteninhalte an genau diesen Dienst – auch Nachrichten anderer Menschen, für die du dann verantwortlich bist.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>Zwei Ausnahmen solltest du kennen:</p>
+<!-- /wp:paragraph -->
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>Google ML Kit, das Text in Bildern auf dem Handy erkennt, sendet laut Google anonyme Nutzungsstatistiken an Google – keine Bilder, keine Texte.</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>Die Adresssuche fragt OpenStreetMap-Dienste nur nach dem Ortstext und einer auf etwa 1 km gerundeten Position – nie nach Nachrichtentext oder Absender.</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+<!-- wp:paragraph -->
+<p>Alle Details stehen in der <a href="https://git.juliandigitalproducts.de/jdaniels/NotiToCal/src/branch/main/docs/privacy-policy.md">Datenschutzerklärung der App</a>.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Funktioniert NotiToCal ohne Internet?</summary><!-- wp:paragraph -->
+<p>Ja, mit den Offline-Regeln und der KI auf dem Gerät. Nur das einmalige Herunterladen eines Modells braucht Internet (von Hugging Face). Die Online-Adresssuche ist bei diesen beiden Engines aus, solange du „Online-Ortssuche trotz lokaler Engine“ nicht einschaltest. Bist du gerade offline, holt die App eine erlaubte Adresssuche nach, sobald wieder eine Verbindung besteht.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Brauche ich ein Konto oder einen API-Schlüssel?</summary><!-- wp:paragraph -->
+<p>Ein Konto gibt es nicht. Die Offline-Regeln funktionieren sofort. Einen eigenen API-Schlüssel brauchst du nur für KI-Dienste wie OpenAI, Claude, Gemini, Mistral oder DeepSeek; er wird mit einem Schlüssel im Android Keystore verschlüsselt gespeichert. Eine KI im eigenen Netz (z. B. Ollama oder LM Studio) braucht meist keinen. Für Gemma-Modelle auf dem Gerät brauchst du ein Hugging-Face-Token mit akzeptierter Lizenz.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Welche KI auf dem Gerät ist empfohlen?</summary><!-- wp:paragraph -->
+<p>Qwen 2.5 1.5B (etwa 1,5 GB, ab 4 GB Arbeitsspeicher). Weitere Modelle wie Gemma, Phi oder DeepSeek sind wählbar, und eigene <code>.task</code>-Dateien lassen sich importieren.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Sammelt NotiToCal Daten über mich?</summary><!-- wp:paragraph -->
+<p>Nein. Kein Konto, keine eigene Analyse, keine Werbung, keine eigene Cloud. Absendernamen gehen nur an eine KI, wenn du „Absendernamen an die KI senden“ einschaltest; Originaltexte gehen nur auf Wunsch an Webhooks und den eigenen Server. Android-Backups der App-Daten sind ausgeschlossen.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:heading {"level":3,"className":"ntc-h3 ntc-faq__group"} -->
+<h3 class="wp-block-heading ntc-h3 ntc-faq__group">Sicherung und Gerätewechsel</h3>
+<!-- /wp:heading -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Wie sichere ich meine Einstellungen?</summary><!-- wp:paragraph -->
+<p>Unter Einstellungen › Diagnose &amp; Sicherung › Exportieren. Einstellungen, Quellen, Ziele und Regeln sind immer dabei. Diese Teile wählst du einzeln dazu:</p>
+<!-- /wp:paragraph -->
+<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>Zugangsdaten</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>Standortverlauf</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>Nachrichtenverlauf (für Statistik und Startseite)</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>Duplikat-Verlauf</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>Widget-Einstellungen</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>Screenshots und Vorschaubilder</li>
+<!-- /wp:list-item -->
+<!-- wp:list-item -->
+<li>heruntergeladene On-Device-Modelle</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->
+<!-- wp:paragraph -->
+<p>Zugangsdaten, Standort- und Nachrichtenverlauf sowie Bilder werden nur mit deinem Sicherungspasswort verschlüsselt gespeichert. Modelle werden nicht verschlüsselt.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>Die Auswahl der Teile gibt es ab Version 0.1.9.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Wie ziehe ich auf ein neues Handy um?</summary><!-- wp:paragraph -->
+<p>NotiToCal auf dem neuen Gerät installieren und die Sicherung einspielen – im Einrichtungsassistenten oder unter Einstellungen › Diagnose &amp; Sicherung. Die App zeigt, was die Sicherung enthält, und du übernimmst nur die Teile, die du willst; abgewählte Teile bleiben auf dem Gerät, wie sie sind.</p>
+<!-- /wp:paragraph -->
+<!-- wp:paragraph -->
+<p>Mit Nachrichtenverlauf sind Statistik und Startseite danach wieder da. Zweimal einspielen erzeugt keine doppelten Einträge, und wiederhergestellte Nachrichten werden nicht erneut in den Kalender eingetragen.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Warum ist meine Sicherung eine ZIP-Datei?</summary><!-- wp:paragraph -->
+<p>Mit Screenshots oder Modellen wird die Sicherung eine ZIP-Datei, sonst bleibt sie eine JSON-Datei. ZIP-Sicherungen kann NotiToCal 0.1.8 und älter nicht einlesen.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details -->
+<!-- wp:details {"className":"ntc-faq__item"} -->
+<details class="wp-block-details ntc-faq__item"><summary>Kann ich eine Sicherung aus CalNotifAI oder einer älteren Version einspielen?</summary><!-- wp:paragraph -->
+<p>Ja. Sicherungen aus der Vorgänger-App CalNotifAI und aus älteren NotiToCal-Versionen werden beim Einspielen automatisch umgewandelt. Sie enthalten keinen Nachrichtenverlauf – Statistik und Startseite beginnen dann leer, und die App sagt das. Ist eine Datei keine lesbare Sicherung, ändert die App nichts.</p>
+<!-- /wp:paragraph --></details>
+<!-- /wp:details --></div>
+<!-- /wp:group -->
+</div>
+<!-- /wp:group -->
+</section>
+<!-- /wp:group -->

@@ -53,7 +53,7 @@ data class ParsedWhen(
 }
 
 /**
- * Offline, multilingual (de, en, fr, es, it, pt, pl) date/time extraction. Deliberately heuristic:
+ * Offline, multilingual (de, en, fr, es, it, pt, pl, ru, tr, ja, zh-Hans) date/time extraction. Deliberately heuristic:
  * it recognises the phrasing people use in chats, not every possible calendar notation.
  */
 object DateParser {
@@ -75,13 +75,37 @@ object DateParser {
     put(DayOfWeek.FRIDAY, "freitags", "fridays", "freitg", "fritag")
     put(DayOfWeek.SATURDAY, "samstags", "saturdays", "samstg", "samtag")
     put(DayOfWeek.SUNDAY, "sonntags", "sundays", "sonntg", "sontag")
+    // ru: nominative, accusative ("в пятницу"), genitive ("до пятницы") and recurring ("по пятницам").
+    put(DayOfWeek.MONDAY, "понедельник", "понедельника", "понедельникам")
+    put(DayOfWeek.TUESDAY, "вторник", "вторника", "вторникам")
+    put(DayOfWeek.WEDNESDAY, "среда", "среду", "среды", "средам")
+    put(DayOfWeek.THURSDAY, "четверг", "четверга", "четвергам")
+    put(DayOfWeek.FRIDAY, "пятница", "пятницу", "пятницы", "пятницам")
+    put(DayOfWeek.SATURDAY, "суббота", "субботу", "субботы", "субботам")
+    put(DayOfWeek.SUNDAY, "воскресенье", "воскресенья", "воскресеньям")
+    // tr: also typed without Turkish letters, with the dative ("cumaya") and "günü" ("cuma günü"). "pazar" is also
+    // "market": it only counts as Sunday with "günü", a prefix or a time right after it (see [AMBIGUOUS_WEEKDAYS]).
+    put(DayOfWeek.MONDAY, "pazartesi", "pazartesiye", "pazartesi günü", "pazartesi gunu")
+    put(DayOfWeek.TUESDAY, "salı", "sali", "salıya", "saliya", "salı günü", "sali gunu")
+    put(DayOfWeek.WEDNESDAY, "çarşamba", "carsamba", "çarşambaya", "carsambaya", "çarşamba günü", "carsamba gunu")
+    put(DayOfWeek.THURSDAY, "perşembe", "persembe", "perşembeye", "persembeye", "perşembe günü", "persembe gunu")
+    put(DayOfWeek.FRIDAY, "cuma", "cumaya", "cuma günü", "cuma gunu")
+    put(DayOfWeek.SATURDAY, "cumartesi", "cumartesiye", "cumartesi günü", "cumartesi gunu")
+    put(DayOfWeek.SUNDAY, "pazar", "pazar günü", "pazar gunu")
   }
+
+  /** Weekday words that are also everyday nouns ("pazar" = market, "среда" = environment). */
+  private val AMBIGUOUS_WEEKDAYS = setOf("pazar", "среда", "среду", "среды")
+  private val AMBIGUOUS_WEEKDAY_TAIL = rx("""\s*,?\s*(?:günü|gunu|akşam|aksam|sabah|öğle|ogle|saat|в\s+\d|с\s+\d|\d)""")
+  private val AMBIGUOUS_WEEKDAY_HEAD = rx("""(?:^|[\s,.!?:;(])(?:в|во|до|к|ко|с|со|на|по|bu|gelecek|önümüzdeki)\s+$""")
 
   /**
    * German two-letter weekdays ("Mo 14 Uhr", "Fr. 18:00", "Do 3.12."), case-sensitive and only right before a time or
    * date, so "so", "do" or "Fr. Müller" never count.
    */
-  private val WEEKDAY_ABBR_DE = rx("""(?<![\p{L}])(Mo|Di|Mi|Do|Fr|Sa|So)(\.?)(?=,?\s+(?:den\s+)?(\d{1,2}\.\d{1,2}\.|\d{1,2}(?:[:.]\d{2}|\s*[Uu]hr\b)))""", ignoreCase = false)
+  private val WEEKDAY_ABBR_DE = rx("""(?<![\p{L}])(Mo|Di|Mi|Do|Fr|Sa|So)(\.?)(?=,?\s+(?:den\s+)?(?:(?:um|ab|gegen)\s+)?(\d{1,2}\.\d{1,2}\.|\d{1,2}(?:[:.]\d{2}|\s*[Uu]hr\b)))""", ignoreCase = false)
+  /** "am Fr", "ab Mo", "jeden Di" (Erkennungstest 03.12.2026, "Kino am Fr um 20:15?"): the preposition makes it a day. */
+  private val WEEKDAY_ABBR_AFTER_PREP = rx("""(?<![\p{L}])(?:am|ab|bis|jeden|nächsten|kommenden|diesen)\s+(Mo|Di|Mi|Do|Fr|Sa|So)\.?(?![\p{L}])""", ignoreCase = false)
   private val ABBR_DAYS = mapOf(
     "Mo" to DayOfWeek.MONDAY, "Di" to DayOfWeek.TUESDAY, "Mi" to DayOfWeek.WEDNESDAY, "Do" to DayOfWeek.THURSDAY,
     "Fr" to DayOfWeek.FRIDAY, "Sa" to DayOfWeek.SATURDAY, "So" to DayOfWeek.SUNDAY,
@@ -108,7 +132,7 @@ object DateParser {
 
   /** The message moves an appointment ("verschoben auf", "moved to", "statt Dienstag"). */
   internal fun isReschedule(text: String): Boolean = RESCHEDULE.containsMatchIn(text)
-  private val RESCHEDULE = rx("""\b(?:verschieb\w*|verschoben|verlegt|verlegen|umgelegt|statt|anstatt|stattdessen|moved?|rescheduled?|postponed?|instead)\b""")
+  private val RESCHEDULE = rx("""\b(?:verschieb\w*|verschoben|verlegt|verlegen|umgelegt|statt|anstatt|stattdessen|moved?|rescheduled?|postponed?|instead|перен[её]с\w*|перенос\w*|ertelen\w*|ertele\w*)\b|改期|延期|改到|改成|変更|振替""")
 
   private val MONTHS: Map<String, Int> = buildMap {
     fun put(m: Int, vararg names: String) = names.forEach { put(it, m) }
@@ -124,6 +148,16 @@ object DateParser {
     put(10, "oktober", "october", "okt", "oct", "octobre", "octubre", "ottobre", "outubro", "październik", "października", "październiku")
     put(11, "november", "nov", "novembre", "noviembre", "novembro", "listopad", "listopada", "listopadzie")
     put(12, "dezember", "december", "dez", "dec", "décembre", "decembre", "diciembre", "dicembre", "dezembro", "grudzień", "grudnia", "grudniu")
+    // ru: nominative, genitive ("5 декабря") and prepositional ("в декабре").
+    put(1, "январь", "января", "январе"); put(2, "февраль", "февраля", "феврале"); put(3, "март", "марта", "марте")
+    put(4, "апрель", "апреля", "апреле"); put(5, "май", "мая", "мае"); put(6, "июнь", "июня", "июне")
+    put(7, "июль", "июля", "июле"); put(8, "август", "августа", "августе"); put(9, "сентябрь", "сентября", "сентябре")
+    put(10, "октябрь", "октября", "октябре"); put(11, "ноябрь", "ноября", "ноябре"); put(12, "декабрь", "декабря", "декабре")
+    // tr: also without Turkish letters and with the locative ("5 Aralık'ta" is caught by the apostrophe, "Aralıkta" here).
+    put(1, "ocak", "ocakta"); put(2, "şubat", "subat", "şubatta", "subatta"); put(3, "mart", "martta")
+    put(4, "nisan", "nisanda"); put(5, "mayıs", "mayis", "mayısta", "mayista"); put(6, "haziran", "haziranda")
+    put(7, "temmuz", "temmuzda"); put(8, "ağustos", "agustos", "ağustosta", "agustosta"); put(9, "eylül", "eylul", "eylülde", "eylulde")
+    put(10, "ekim", "ekimde"); put(11, "kasım", "kasim", "kasımda", "kasimda"); put(12, "aralık", "aralik", "aralıkta", "aralikta")
   }
 
   private val NUMBER_WORDS = mapOf(
@@ -131,6 +165,7 @@ object DateParser {
     "um" to 1, "uma" to 1, "jeden" to 1, "jedną" to 1,
     "two" to 2, "zwei" to 2, "deux" to 2, "dos" to 2, "due" to 2, "dois" to 2, "duas" to 2, "dwa" to 2, "dwie" to 2,
     "three" to 3, "drei" to 3, "trois" to 3, "tres" to 3, "tre" to 3, "três" to 3, "trzy" to 3,
+    "один" to 1, "одну" to 1, "два" to 2, "две" to 2, "три" to 3, "bir" to 1, "iki" to 2, "üç" to 3, "uc" to 3,
   )
 
   private fun alt(words: Collection<String>) =
@@ -142,6 +177,7 @@ object DateParser {
   private val ISO_DATE = rx("""\b(\d{4})-(\d{1,2})-(\d{1,2})\b""")
   // (?<![\d.]) / (?!\.\d): "1.5.15.3" or "v2.1.5.15" are version numbers, not dates.
   private val DOT_DATE = rx("""(?<![\d.])\b(\d{1,2})\.(\d{1,2})\.(\d{2,4})?(?![\d:])(?!\.\d)""")
+  private val SAAT_BEFORE = rx("""(?:\bsaat|(?<!\p{L})в)\s+$""")
   private val SHORT_DOT_DATE = rx("""\b(?:am|on|le|el|il|dia|dnia|den|vom|ab|bis|by|until|zum)\s+(\d{1,2})\.(\d{1,2})\b(?![.:\d])(?!\s*(?:uhr|h\b|€|eur|%))""")
   private val SLASH_DATE = rx("""\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b""")
   private val ENGLISH_WORDS = rx("""\b(?:the|is|are|your|you|with|and|for|at|on|reply|reminder|appointment|tomorrow|today|please)\b""")
@@ -150,26 +186,56 @@ object DateParser {
   /** At least two different English function words and none of the other supported languages. */
   internal fun looksEnglish(text: String): Boolean =
     ENGLISH_WORDS.findAll(text).map { it.value.lowercase() }.distinct().count() >= 2 && !NON_ENGLISH_WORDS.containsMatchIn(text)
-  private val DAY_MONTH = rx("""\b(\d{1,2})(?:\.|st|nd|rd|th|er|º|°)?\s*(?:de\s+|of\s+)?($monthAlt)\b\.?(?:\s*,?\s*(?:de\s+)?(\d{4}))?""")
+  private val DAY_MONTH = rx("""\b(\d{1,2})(?:\.|st|nd|rd|th|er|º|°|-?го|-?е)?\s*(?:de\s+|of\s+)?($monthAlt)\b\.?(?:\s*,?\s*(?:de\s+)?(\d{4}))?""")
   private val MONTH_DAY = rx("""\b($monthAlt)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:\s*,?\s*(\d{4}))?""")
   // Month only without day (e.g. "im Januar", "in January", "en janvier", "für den März", "im Januar 2027")
-  private val MONTH_ONLY = rx("""\b(?:im|in|en|nel|a|w|we|em|no|für\s+(?:den)?|fuer\s+(?:den)?|den|ab|zum|ab\s+dem)\s+($monthAlt)\b(?:\s*,?\s*(\d{4}))?""")
-  private val WEEKDAY = rx("""\b(?:(next|this|coming|nächsten|nächste|naechsten|kommenden|kommende|diesen|letzten|letzter|vergangenen|vorigen|last|prochain|ce|el próximo|el proximo|este|prossimo|questo|próximo|proximo|próxima|proxima|esta|w|we|w przyszły|w przyszłą|przyszły|przyszłą)\s+)?($weekdayAlt)\b(?:\s+(prochain|que viene|prossimo|próximo))?""")
+  private val MONTH_ONLY = rx("""\b(?:im|in|en|nel|a|w|we|em|no|в|во|für\s+(?:den)?|fuer\s+(?:den)?|den|ab|zum|ab\s+dem)\s+($monthAlt)\b(?:\s*,?\s*(\d{4}))?""")
+  private val WEEKDAY = rx("""\b(?:(next|this|coming|nächsten|nächste|naechsten|kommenden|kommende|diesen|letzten|letzter|vergangenen|vorigen|last|prochain|ce|el próximo|el proximo|este|prossimo|questo|próximo|proximo|próxima|proxima|esta|w|we|w przyszły|w przyszłą|przyszły|przyszłą|следующий|следующую|следующее|следующей|ближайший|ближайшую|ближайшее|эту|этот|это|прошлый|прошлую|прошлое|прошлой|gelecek|önümüzdeki|onumuzdeki|bu|geçen|gecen|geçtiğimiz)\s+)?($weekdayAlt)\b(?:\s+(prochain|que viene|prossimo|próximo))?""")
   private val OLD_DATE = rx("""\b(?:(?:statt|anstatt|anstelle\s+von|instead\s+of)\s+(?:dem\s+|am\s+|the\s+|on\s+)?(?:$weekdayAlt|\d{1,2}\.\d{1,2}\.?(?:\d{2,4})?|heute|morgen|today|tomorrow)|(?:vom|von|from)\s+(?:dem\s+|the\s+)?(?:$weekdayAlt|\d{1,2}\.\d{1,2}\.?(?:\d{2,4})?|heute|morgen|today|tomorrow)(?=\s+(?:auf|to|nach)\s))\b""")
-  private val PAST_WEEKDAY_PREFIX = setOf("letzten", "letzter", "vergangenen", "vorigen", "last")
-  private val IN_N = rx("""\b(?:in|dans|en|tra|fra|em|daqui a|za)\s+(\d{1,2}|${alt(NUMBER_WORDS.keys)})\s+(tag|tagen|days?|jours?|días|dias|día|dia|giorni|giorno|dni|dzień|woche|wochen|weeks?|semaines?|semanas?|settimane|settimana|tygodnie|tygodni|tydzień|stunden?|hours?|heures?|horas?|ore|ora|godzin|godziny|godzinę|minuten|minutes?|minutos?|minuti|minut)\b""")
+  /** "das Essen am Samstag leider auf Sonntag verschieben", "the call on Monday to Tuesday": the day before "auf"/"to" is the old one. */
+  private val OLD_DATE_BEFORE_NEW = rx("""\b(?:am|on)\s+(?:dem\s+|the\s+)?(?:$weekdayAlt|\d{1,2}\.\d{1,2}\.?(?:\d{2,4})?)\b(?=(?:\s+[\p{L}']+){0,4}\s+(?:auf|to)\s+(?:den\s+|the\s+|nächsten\s+|next\s+)?(?:$weekdayAlt|\d{1,2}\.|morgen|übermorgen|tomorrow)\b)""")
+  private val PAST_WEEKDAY_PREFIX = setOf("letzten", "letzter", "vergangenen", "vorigen", "last", "прошлый", "прошлую", "прошлое", "прошлой", "geçen", "gecen", "geçtiğimiz")
+  private val THIS_WEEKDAY_PREFIX = setOf("this", "diesen", "ce", "este", "questo", "esta", "w", "we", "эту", "этот", "это", "bu")
+
+  /** Verbs of a finished past ("war", "hatte", "was", "had"), not of a plan ("wäre", "hätte", "would"). */
+  private val PAST_VERB = Regex(
+    """\b(?:war|waren|warst|wart|hatte|hatten|hattest|gewesen|was|were|had|did|went)\b""",
+    RegexOption.IGNORE_CASE,
+  )
+
+  /** Words of a plan or a move that outweigh a past verb in the same clause ("was moved to Wednesday"). */
+  private val FUTURE_HINT = Regex(
+    """\b(?:wird|werden|will|kommt|kommenden|nächste[nr]?|geht|passt|können|könnten|next|coming|going\s+to|let'?s|""" +
+      // A move or a booking told in the past ("was moved to Wednesday", "war für Montag geplant") names a day ahead.
+      """moved|verschoben|verlegt|rescheduled|postponed|changed|geändert|statt|instead|scheduled|booked|gebucht|geplant|planned)\b""",
+    RegexOption.IGNORE_CASE,
+  )
+
+  /** The clause around [range] (between punctuation, a comma or a line break) is told in the past tense. */
+  internal fun inPastClause(text: String, range: IntRange): Boolean {
+    val stops = charArrayOf('.', '!', '?', ';', ',', '\n', '–')
+    val from = text.lastIndexOfAny(stops, (range.first - 1).coerceAtLeast(0)).let { if (it < 0 || it >= range.first) 0 else it + 1 }
+    val to = text.indexOfAny(stops, range.last + 1).let { if (it < 0) text.length else it }
+    val clause = text.substring(from, to)
+    return PAST_VERB.containsMatchIn(clause) && !FUTURE_HINT.containsMatchIn(clause)
+  }
+  /** "через неделю", "через час": Russian without a number means one. */
+  private val IN_ONE_RU = rx("""\bчерез\s+(день|неделю|час|полчаса)\b""")
+  /** Turkish puts it after the number: "3 gün sonra", "2 hafta sonra", "1 saat sonra". */
+  private val IN_N_TR = rx("""\b(\d{1,2}|${alt(NUMBER_WORDS.keys)})\s+(gün|gun|hafta|saat|dakika)\s+sonra\b""")
+  private val IN_N = rx("""\b(?:in|dans|en|tra|fra|em|daqui a|za|через)\s+(\d{1,2}|${alt(NUMBER_WORDS.keys)})\s+(дней|дня|день|недели|недель|неделю|часов|часа|час|минут|минуты|минуту|tag|tagen|days?|jours?|días|dias|día|dia|giorni|giorno|dni|dzień|woche|wochen|weeks?|semaines?|semanas?|settimane|settimana|tygodnie|tygodni|tydzień|stunden?|hours?|heures?|horas?|ore|ora|godzin|godziny|godzinę|minuten|minutes?|minutos?|minuti|minut)\b""")
 
   // Relative ordinal day of month without explicit month (e.g. "am 14ten", "am 14.", "am 14te", "am 14tem", "am 14")
   /** "der 4te", "der 4." as an answer in a chat; only with an ordinal ending, so "der 2 Kinder" is no date. */
   private val DER_ORDINAL = rx("""\bder\s+(\d{1,2})(?:\.|ten|tem|te)(?![\p{L}\d])(?!\s*(?:uhr|h\b|€|eur|%|\.\d|\s*$monthAlt))""")
   private val DAY_ORDINAL_CURRENT_OR_NEXT = rx("""\b(?:am|den|zum|ab|vom|für\s+den|fuer\s+den|on\s+the|le|el|il|dia|dnia)\s+(\d{1,2})(?:\.|ten|tem|te|th|st|nd|rd)?\b(?!\s*(?:uhr|h\b|€|eur|%|\.\d|\s*$monthAlt))""")
 
-  private val DAY_AFTER = rx("""\b(übermorgen|uebermorgen|day after tomorrow|après[- ]demain|apres[- ]demain|pasado mañana|pasado manana|dopodomani|depois de amanhã|depois de amanha|pojutrze)\b""")
-  private val TONIGHT = rx("""\b(heute abend|heute nacht|tonight|ce soir|esta noche|stasera|hoje à noite|hoje a noite|esta noite|dziś wieczorem|dzisiaj wieczorem|dzis wieczorem)\b""")
-  private val TODAY = rx("""\b(heute|today|aujourd['’]hui|hoy|oggi|hoje|dziś|dzis|dzisiaj)\b""")
-  private val TOMORROW = rx("""(?<!guten |am |heute |des |zum |jeden |la |por la |de la |esta |cada |una )\b(morgen|tomorrow|tmrw|tmr|demain|mañana|manana|domani|amanhã|amanha|jutro)\b""")
-  private val NEXT_WEEK = rx("""\b(nächste woche|naechste woche|nächster woche|naechster woche|kommende woche|kommender woche|next week|la semaine prochaine|semaine prochaine|la próxima semana|la proxima semana|la semana que viene|la prossima settimana|settimana prossima|próxima semana|proxima semana|w przyszłym tygodniu|przyszły tydzień)\b""")
-  private val WEEKEND = rx("""\b(wochenende|weekend|week-end|fin de semana|fine settimana|weekend|fim de semana)\b""")
+  private val DAY_AFTER = rx("""\b(übermorgen|uebermorgen|übermorgn|day after tomorrow|après[- ]demain|apres[- ]demain|pasado mañana|pasado manana|dopodomani|depois de amanhã|depois de amanha|pojutrze|послезавтра|yarından sonra|yarindan sonra|öbür gün|obur gun)\b""")
+  private val TONIGHT = rx("""\b(heute abend|heute nacht|tonight|ce soir|esta noche|stasera|hoje à noite|hoje a noite|esta noite|dziś wieczorem|dzisiaj wieczorem|dzis wieczorem|сегодня вечером|сегодня ночью|вечером сегодня|bu akşam|bu aksam|bu gece|bu akşamki)\b""")
+  private val TODAY = rx("""\b(heute|today|aujourd['’]hui|hoy|oggi|hoje|dziś|dzis|dzisiaj|сегодня|bugün|bugun|bugünkü|bugunku)\b""")
+  private val TOMORROW = rx("""(?<!guten |am |heute |des |zum |jeden |la |por la |de la |esta |cada |una )\b(morgen|morgn|tomorrow|tmrw|tmr|demain|mañana|manana|domani|amanhã|amanha|jutro|завтра|yarın|yarin|yarınki|yarinki|yarına|yarina)\b""")
+  private val NEXT_WEEK = rx("""\b(nächste woche|naechste woche|nächster woche|naechster woche|kommende woche|kommender woche|next week|la semaine prochaine|semaine prochaine|la próxima semana|la proxima semana|la semana que viene|la prossima settimana|settimana prossima|próxima semana|proxima semana|w przyszłym tygodniu|przyszły tydzień|на следующей неделе|на будущей неделе|следующей неделе|gelecek hafta|önümüzdeki hafta|onumuzdeki hafta|haftaya)\b""")
+  private val WEEKEND = rx("""\b(wochenende|weekend|week-end|fin de semana|fine settimana|weekend|fim de semana|выходные|выходных|hafta sonu|haftasonu|hafta sonunda)\b""")
 
   private val RANGE_DAY_MONTH = rx("""\b(?:vom\s+|from\s+|du\s+|del\s+)?(\d{1,2})\.?\s*(?:bis(?:\s+zum)?|-|–|—|to|au|a|al|até)\s*(\d{1,2})\.?\s*($monthAlt)\b(?:\s*(\d{2,4}))?""")
   private val RANGE_MONTH_DAYS = rx("""\b($monthAlt)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\s*(?:-|–|—|to|until|through|thru)\s*(\d{1,2})(?:st|nd|rd|th)?\b(?![:.]\d)(?:\s*,?\s*(\d{4}))?""")
@@ -204,8 +270,103 @@ object DateParser {
   private val QUARTER_TO = rx("""\b(?:viertel\s+vor|quarter\s+to|quarter\s+till|quarter\s+of)\s+(\d{1,2})\b(?![:.]\d)""")
   private val THREE_QUARTER = rx("""\b(?:drei\s*viertel|dreiviertel)\s+(\d{1,2})\b(?![:.]\d)""")
   private val QUARTER_REGIONAL = rx("""(?<![a-zäöüß])viertel\s+(\d{1,2})\b(?![:.]\d)""")
-  private val NOON = rx("""\b(mittag|mittags|noon|midi|mediodía|mediodia|mezzogiorno|meio-dia|południe|poludnie)\b""")
-  private val RANGE_SEP = rx("""^\s*(?:-|–|—|bis|to|till|until|à|a|al|alle|às|ate|até|do)\s*$""")
+  // ru: "в 15 часов", "в 3 часа дня", "в 7 вечера", "к 10", "в 15.30". The hit starts at the number, so "с 10 до 12"
+  // keeps "до" between the two hours as the range word. Group 2: minutes, 3: "час", 4: part of the day.
+  private val RU_HOUR = rx("""\b(?:в|во|к|около|с|со)\s+(\d{1,2})(?:[.:](\d{2}))?(?:\s*(час(?:а|ов)?|ч)\b\.?)?(?:\s+(утра|дня|вечера|ночи))?(?![\d.:/,])(?!\s*(?:раз|челов|лет|год|этаж|руб|минут|мин\b|кг|км|%|€|дн|день|недел|мес|штук|шт\b|процент|класс|кабинет|комнат|квартир|дом|корпус|ряд|мест|января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря))""")
+  // "половина четвёртого" / "пол четвёртого" / "полчетвёртого" = 3:30 (half to the named hour, as German "halb 4").
+  private val RU_HALF = rx("""\b(?:половин[аеу]|пол)\s*(первого|второго|третьего|четв[её]ртого|пятого|шестого|седьмого|восьмого|девятого|десятого|одиннадцатого|двенадцатого)\b""")
+  private val RU_ORDINAL_HOURS = mapOf(
+    "первого" to 1, "второго" to 2, "третьего" to 3, "четвёртого" to 4, "четвертого" to 4, "пятого" to 5, "шестого" to 6,
+    "седьмого" to 7, "восьмого" to 8, "девятого" to 9, "десятого" to 10, "одиннадцатого" to 11, "двенадцатого" to 12,
+  )
+  // tr: "saat 15.00", "saat 15:30'da", "saat 3'te"; without "saat" only with the case suffix after an apostrophe ("7'de").
+  private val TR_SAAT = rx("""\bsaat\s+(\d{1,2})(?:[.:](\d{2}))?(?:['’]?(?:te|ta|de|da|den|dan|ten|tan|e|a|ye|ya))?(?![\p{L}\d])""")
+  private val TR_SUFFIX_HOUR = rx("""(?<![\d.:])\b(\d{1,2})(?:[.:](\d{2}))?['’](?:te|ta|de|da|den|dan|ten|tan|e|a|ye|ya)\b""")
+
+  // Chinese and Japanese: no spaces, so no \b. Numbers are ASCII after [foldWidth]; Chinese numerals for hours too.
+  private const val CN_NUM = """[零一二两兩三四五六七八九十]{1,3}"""
+  private val CJK_YMD = Regex("""(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*[日号號]""")
+  private val CJK_MD = Regex("""(?<!\d)(\d{1,2})\s*月\s*(\d{1,2})\s*[日号號]""")
+  // A lone day ("5日に", "5号见"): not "3日間"/"3日后" (durations, relative), not "3号楼"/"5号线" (building, line).
+  private val CJK_D = Regex("""(?<![\d月])(\d{1,2})\s*[日号號](?![間间后後前以之楼樓线線车車房桌门門院口馆館厅廳室机機位])""")
+  private val CJK_DAY3 = Regex("""大后天|大後天|しあさって|明々後日|明明後日""")
+  private val CJK_DAY_AFTER = Regex("""(?<!大)(?:后天|後天)|明後日|あさって""")
+  private val CJK_TONIGHT = Regex("""今晚|今夜|今晩|今天晚上|今天夜里|今日の夜|今日の晩""")
+  private val CJK_TOMORROW = Regex("""明天|明日|あした|明晚|明晩|明早""")
+  private val CJK_TODAY = Regex("""今天|今日|きょう""")
+  private val CJK_NEXT_WEEK = Regex("""下周|下週|下星期|下个星期|下個星期|下礼拜|下禮拜|来週""")
+  private val CJK_WEEKEND = Regex("""周末|週末""")
+  private val CJK_IN_N = Regex("""(\d{1,3}|$CN_NUM)\s*(?:个|個)?\s*(週間|星期|礼拜|禮拜|小时|小時|時間|分钟|分鐘|天|日|周|週|分)\s*(?:以后|以後|之后|之後|后|後)""")
+  // zh "下周五", "这周五", "星期天", "周日"; not "一周一次" (once a week).
+  private val ZH_WEEKDAY = Regex("""(下下|下|这|這|本|上)?(?:个|個)?(?:星期|周|週|礼拜|禮拜)([一二三四五六日天])(?![次遍回])""")
+  // ja "金曜日", "来週の金曜", "次の土曜日".
+  private val JA_WEEKDAY = Regex("""(再来週|来週|今週|先週|次|今度)?の?\s*([月火水木金土日])曜(?:日)?""")
+  private val CJK_DAY_CHARS = mapOf(
+    '一' to DayOfWeek.MONDAY, '二' to DayOfWeek.TUESDAY, '三' to DayOfWeek.WEDNESDAY, '四' to DayOfWeek.THURSDAY,
+    '五' to DayOfWeek.FRIDAY, '六' to DayOfWeek.SATURDAY, '日' to DayOfWeek.SUNDAY, '天' to DayOfWeek.SUNDAY,
+    '月' to DayOfWeek.MONDAY, '火' to DayOfWeek.TUESDAY, '水' to DayOfWeek.WEDNESDAY, '木' to DayOfWeek.THURSDAY,
+    '金' to DayOfWeek.FRIDAY, '土' to DayOfWeek.SATURDAY,
+  )
+  // "下午3点半", "晚上8点", "3点15分", "十点"; group 1 part of the day, 2 hour, 3 "钟", 4 "半"/"一刻"/"三刻", 5 minutes
+  // (a Chinese numeral below ten only with "分": "12点一起" is "together at 12", not 12:01).
+  private val ZH_TIME = Regex("""(上午|早上|早晨|清晨|凌晨|中午|下午|傍晚|晚上|夜里|夜裡)?\s*(\d{1,2}|$CN_NUM)\s*[点點](?:\s*(钟|鐘))?(?:\s*(半|一刻|三刻)|\s*(\d{1,2}|[一二两三四五]?十[一二三四五六七八九]?|$CN_NUM(?=\s*分))\s*分?)?""")
+  // "3点建议" (three points), "3点内容": a bare number before such a word is no clock time.
+  private val ZH_POINTS_AFTER = Regex("""^\s*(?:建议|建議|意见|意見|要|个|個|项|項|条|條|方面|内容|內容|注意)""")
+  // "午後3時", "夜7時半", "15時30分"; not "3時間" (three hours).
+  private val JA_TIME = Regex("""(午前|午後|朝|昼|夕方|夜|晩)?\s*(\d{1,2})\s*時(?!間)(?:\s*(半)|\s*(\d{1,2})\s*分)?""")
+  private val CJK_PM = setOf("下午", "傍晚", "晚上", "夜里", "夜裡", "午後", "夕方", "夜", "晩")
+  private val CJK_NOON_PART = setOf("中午", "昼")
+  private val CJK_EVENING = Regex("""晚上|今晚|明晚|夜里|夜裡|傍晚|夕方|今夜|今晩|明晩|の夜|の晩""")
+  private val CJK_MORNING = Regex("""上午|早上|早晨|清晨|午前|朝""")
+  private val CJK_AFTERNOON = Regex("""下午|午後|昼過ぎ""")
+  private val CJK_NOON = Regex("""中午|正午|お昼|昼""")
+
+  /** Chinese numerals up to 99 ("十" 10, "十二" 12, "二十五" 25, "两" 2); ASCII digits as they are. */
+  internal fun cnNumber(s: String): Int? {
+    s.toIntOrNull()?.let { return it }
+    val d = mapOf('零' to 0, '一' to 1, '二' to 2, '两' to 2, '兩' to 2, '三' to 3, '四' to 4, '五' to 5, '六' to 6, '七' to 7, '八' to 8, '九' to 9)
+    val ten = s.indexOf('十')
+    if (ten < 0) return if (s.length == 1) d[s[0]] else null
+    val tens = if (ten == 0) 1 else d[s[0]] ?: return null
+    val ones = if (ten == s.length - 1) 0 else d[s[ten + 1]] ?: return null
+    return tens * 10 + ones
+  }
+
+  private fun isCjk(cp: Int): Boolean {
+    val script = Character.UnicodeScript.of(cp)
+    return script == Character.UnicodeScript.HAN || script == Character.UnicodeScript.HIRAGANA || script == Character.UnicodeScript.KATAKANA ||
+      // "〜" stays: it joins two times ("15:00〜17:00").
+      Character.UnicodeBlock.of(cp) == Character.UnicodeBlock.CJK_SYMBOLS_AND_PUNCTUATION && cp != '〜'.code
+  }
+
+  /** Full-width ASCII ("１５：００") → ASCII, ideographic space → space. Same length, so spans stay valid. */
+  private fun foldWidth(text: String): String {
+    if (text.none { it in '！'..'～' || it == '　' }) return text
+    return buildString(text.length) {
+      text.forEach { c -> append(if (c in '！'..'～') (c - 0xFEE0) else if (c == '　') ' ' else c) }
+    }
+  }
+
+  /**
+   * The text for the patterns of the other languages: Chinese/Japanese characters become spaces (same length), so
+   * "明天15:00" gives "15:00" the word boundary its pattern needs. The CJK patterns read the unmasked text.
+   */
+  private fun maskCjk(text: String): String {
+    val sb = StringBuilder(text.length)
+    var i = 0
+    while (i < text.length) {
+      val cp = text.codePointAt(i)
+      val n = Character.charCount(cp)
+      if (isCjk(cp)) repeat(n) { sb.append(' ') } else sb.append(text, i, i + n)
+      i += n
+    }
+    return sb.toString()
+  }
+
+  internal fun hasCjk(text: String): Boolean = text.codePoints().anyMatch { isCjk(it) }
+
+  private val NOON = rx("""\b(mittag|mittags|noon|midi|mediodía|mediodia|mezzogiorno|meio-dia|południe|poludnie|полдень|в обед|öğle|öğlen|ogle|oglen)\b""")
+  private val RANGE_SEP = rx("""^\s*(?:-|–|—|~|〜|bis|to|till|until|à|a|al|alle|às|ate|até|do|до|から|到|至)\s*$""")
   // "zwischen 14:00 und 16:00", "between 2pm and 4pm": "und"/"and" joins two times only after "zwischen"/"between".
   private val AND_SEP = rx("""^\s*(?:und|and)\s*$""")
   private val BETWEEN_BEFORE = rx("""\b(?:zwischen|between)\s+$""")
@@ -240,9 +401,9 @@ object DateParser {
     return TZ_REGIONS[a]
   }
 
-  private val EVENING = rx("""\b(abend|abends|evening|tonight|soir|soirée|noche|sera|stasera|noite|wieczór|wieczorem|nachmittag|nachmittags|afternoon|après-midi|apres-midi|tarde|pomeriggio|po południu)\b""")
-  private val MORNING = rx("""\b(morgens|früh|frueh|vormittag|vormittags|morning|matin|matinée|por la mañana|de la mañana|mattina|mattino|manhã|de manhã|rano|rana)\b""")
-  private val AFTERNOON = rx("""\b(nachmittag|nachmittags|afternoon|après-midi|apres-midi|por la tarde|pomeriggio|à tarde|a tarde|po południu)\b""")
+  private val EVENING = rx("""\b(abend|abends|evening|tonight|soir|soirée|noche|sera|stasera|noite|wieczór|wieczorem|nachmittag|nachmittags|afternoon|après-midi|apres-midi|tarde|pomeriggio|po południu|вечером|вечера|вечер|akşam|akşamı|aksam|aksami|akşamüstü|öğleden sonra|ogleden sonra|днём|днем)\b""")
+  private val MORNING = rx("""\b(morgens|früh|frueh|vormittag|vormittags|morning|matin|matinée|por la mañana|de la mañana|mattina|mattino|manhã|de manhã|rano|rana|утром|утра|sabah|sabahı|sabahi|sabahleyin)\b""")
+  private val AFTERNOON = rx("""\b(nachmittag|nachmittags|afternoon|après-midi|apres-midi|por la tarde|pomeriggio|à tarde|a tarde|po południu|днём|днем|после обеда|öğleden sonra|ogleden sonra)\b""")
 
   private const val DAY_WORDS = """montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|sonnabend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|wochenende|weekend"""
 
@@ -256,16 +417,20 @@ object DateParser {
       """(?:einen\s+|ein\s+)?(?:schönen|schoenen|schönes|schoenes|gesegneten|gesegnetes|frohen|frohes|angenehmen|entspannten|erholsamen|guten)\s+(?:abend|nachmittag|vormittag|morgen|tag|$DAY_WORDS)(?:\s+(?:noch|euch|dir|allen|zusammen))?|""" +
       """(?:have\s+a\s+)?(?:nice|good|great|lovely|blessed|happy)\s+(?:day|evening|morning|afternoon|$DAY_WORDS)|""" +
       """heute\s+und\s+(?:jeden\s+tag|immer|für\s+immer)|today\s+and\s+(?:every\s+day|always)|""" +
-      """buona\s+sera|buongiorno|buenas\s+(?:noches|tardes)|buenos\s+d[ií]as|boa\s+(?:noite|tarde)|bom\s+dia|bonne\s+(?:soirée|soiree|nuit|journée|journee)|dobry\s+wieczór|dzień\s+dobry""" +
+      """buona\s+sera|buongiorno|buenas\s+(?:noches|tardes)|buenos\s+d[ií]as|boa\s+(?:noite|tarde)|bom\s+dia|bonne\s+(?:soirée|soiree|nuit|journée|journee)|dobry\s+wieczór|dzień\s+dobry|""" +
+      """добр(?:ое|ый|ой)\s+(?:утро|вечер|день|ночи)|спокойной\s+ночи|хорошего\s+(?:дня|вечера)|iyi\s+(?:akşamlar|aksamlar|geceler|günler|gunler|sabahlar)|günaydın|gunaydin""" +
       """)(?![\p{L}])""",
   )
 
   /** "Morgen!" / "Morgen, ihr Lieben" at the start of a line is short for "Guten Morgen". */
   private val MORNING_GREETING = rx("""(?m)^\s*(?:morgen|moin|mahlzeit)\s*(?=[!,.]|$)""")
 
+  /** Chinese and Japanese greetings ("晚上好", "おはよう"): no word boundaries in these scripts. */
+  private val GREETING_CJK = Regex("""早上好|早安|晚上好|晚安|下午好|中午好|おはよう(?:ございます)?|こんばんは|こんにちは|おやすみ(?:なさい)?""")
+
   internal fun maskGreetings(text: String): String {
     var t = text
-    for (r in listOf(GREETING, MORNING_GREETING)) {
+    for (r in listOf(GREETING, MORNING_GREETING, GREETING_CJK)) {
       t = r.replace(t) { m -> " ".repeat(m.value.length) }
     }
     return t
@@ -285,9 +450,14 @@ object DateParser {
     /** The phone's time zone: a time written with another zone ("17:00 EST") is converted to it. */
     zone: ZoneId = ZoneId.systemDefault(),
   ): ParsedWhen {
-    val text = maskGreetings(raw.replace(' ', ' ')).let { t ->
-      if (RESCHEDULE.containsMatchIn(t)) OLD_DATE.replace(t) { m -> " ".repeat(m.value.length) } else t
+    val src = maskGreetings(foldWidth(raw.replace('\u00A0', ' '))).let { t ->
+      if (RESCHEDULE.containsMatchIn(t)) {
+        OLD_DATE.replace(OLD_DATE_BEFORE_NEW.replace(t) { m -> " ".repeat(m.value.length) }) { m -> " ".repeat(m.value.length) }
+      } else t
     }
+    // Chinese/Japanese: their own patterns read [src], all others the text with the CJK characters blanked out.
+    val cjk = hasCjk(src)
+    val text = if (cjk) maskCjk(src) else src
     val spans = mutableListOf<IntRange>()
     var date: LocalDate? = null
     var endDate: LocalDate? = null
@@ -401,6 +571,8 @@ object DateParser {
       val resolved = if (d in 1..31 && mo in 1..12) fixYear(d, mo, m.groupValues[3]) else null
       // A two-digit year far in the past ("1.5.15") is almost always a version number, not an appointment.
       if (resolved != null && m.groupValues[3].length == 2 && resolved.year < today.year - 1) return@let
+      // "saat 10.12", "в 10.12": a clock time in Turkish and Russian, no date.
+      if (m.groupValues[3].isEmpty() && SAAT_BEFORE.containsMatchIn(text.substring(maxOf(0, m.range.first - 6), m.range.first))) return@let
       setDate(resolved, m.range)
     }
     SHORT_DOT_DATE.find(text)?.let { m ->
@@ -413,9 +585,19 @@ object DateParser {
       // nearer upcoming date, so a reminder sent on 30 Nov means 8 Dec, not 12 Aug next year (Erkennungstest, en-04).
       val usFirst = dayFirst && a <= 12 && b <= 12 && a != b && m.groupValues[3].isEmpty() && looksEnglish(text) &&
         fixYear(b, a, null).let { us -> us != null && !us.isBefore(today) && fixYear(a, b, null).let { eu -> eu == null || eu.isBefore(today) || us.isBefore(eu) } }
-      if (!dayFirst || usFirst || b > 12) { val t = a; a = b; b = t }
+      // Chinese and Japanese write month/day ("12/5（土）").
+      if (!dayFirst || usFirst || cjk || b > 12) { val t = a; a = b; b = t }
       if (a > 12 && b > 12) return@let
       if (a in 1..31 && b in 1..12) setDate(fixYear(a, b, m.groupValues[3]), m.range)
+    }
+    if (cjk) {
+      CJK_YMD.find(src)?.let { m ->
+        setDate(runSafely { LocalDate.of(m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toInt()) }.getOrNull(), m.range)
+      }
+      CJK_MD.find(src)?.let { m ->
+        val mo = m.groupValues[1].toInt(); val d = m.groupValues[2].toInt()
+        if (mo in 1..12 && d in 1..31) setDate(fixYear(d, mo, null), m.range)
+      }
     }
     for ((r, md) in HOLIDAYS) {
       // The holiday is the event's name ("Silvester feiern wir …"): it stays in the title, so its span is not kept.
@@ -427,6 +609,22 @@ object DateParser {
     TONIGHT.find(text)?.let { setDate(today, it.range); vagueTime = LocalTime.of(19, 0) }
     if (date == null) TOMORROW.find(text)?.let { setDate(today.plusDays(1), it.range) }
     if (date == null) TODAY.find(text)?.let { setDate(today, it.range) }
+    if (cjk) {
+      CJK_DAY3.find(src)?.let { setDate(today.plusDays(3), it.range) }
+      CJK_DAY_AFTER.find(src)?.let { setDate(today.plusDays(2), it.range) }
+      CJK_TONIGHT.find(src)?.let { setDate(today, it.range); vagueTime = LocalTime.of(19, 0) }
+      if (date == null) CJK_TOMORROW.find(src)?.let { setDate(today.plusDays(1), it.range) }
+      if (date == null) CJK_TODAY.find(src)?.let { setDate(today, it.range) }
+      if (date == null) CJK_D.find(src)?.let { m ->
+        val day = m.groupValues[1].toInt()
+        if (day in 1..31) {
+          val target = if (today.dayOfMonth <= day) today.withDayOfMonth(minOf(day, today.lengthOfMonth()))
+          else nextDayOfMonth(today, day)
+          setDate(target, m.range)
+          if (date == target) ordinalDay = day
+        }
+      }
+    }
     if (date == null) {
       (DAY_ORDINAL_CURRENT_OR_NEXT.find(text) ?: DER_ORDINAL.find(text))?.let { m ->
         val day = m.groupValues[1].toIntOrNull()
@@ -467,14 +665,25 @@ object DateParser {
     // A plain weekday that falls on today ("Thursday 2pm" said on Thursday afternoon): moved a week on below when the
     // time has passed already.
     var weekdayMayBeNextWeek = false
-    WEEKDAY.findAll(text).firstOrNull { m ->
+    val weekdayHits = WEEKDAY.findAll(text).filter { m ->
       // "mar"/"sat"/"sun" etc. are only accepted as weekday when written as a standalone token.
       val w = m.groupValues[2].lowercase()
-      w.length > 3 || m.groupValues[1].isNotEmpty()
-    }?.let { m ->
+      val prefixed = m.groupValues[1].isNotEmpty()
+      if (w in AMBIGUOUS_WEEKDAYS && !prefixed) {
+        AMBIGUOUS_WEEKDAY_TAIL.toPattern().matcher(text).region(m.range.last + 1, text.length).lookingAt() ||
+          AMBIGUOUS_WEEKDAY_HEAD.containsMatchIn(text.substring(maxOf(0, m.range.first - 12), m.range.first))
+      } else {
+        w.length > 3 || prefixed
+      }
+    }.toList()
+    // "sie war Montag schon hier", "Monday was great": a weekday told in the past tense is a look back. The next weekday
+    // that is not ("Montag hatte ich keine Zeit, aber Mittwoch geht") is the date; with only looks back, the first one is
+    // taken as the day before today (ignored as past later on), like "letzten Montag".
+    val toldInPast: (MatchResult) -> Boolean = { m -> m.groupValues[1].isEmpty() && inPastClause(text, m.range) }
+    (weekdayHits.firstOrNull { !toldInPast(it) } ?: weekdayHits.firstOrNull())?.let { m ->
       val dow = WEEKDAYS[m.groupValues[2].lowercase()] ?: return@let
-      val prefix = m.groupValues[1].lowercase()
-      val next = prefix.isNotEmpty() && prefix !in setOf("this", "diesen", "ce", "este", "questo", "esta", "w", "we") && prefix !in PAST_WEEKDAY_PREFIX
+      val prefix = m.groupValues[1].lowercase().ifEmpty { if (toldInPast(m)) "letzten" else "" }
+      val next = prefix.isNotEmpty() && prefix !in THIS_WEEKDAY_PREFIX && prefix !in PAST_WEEKDAY_PREFIX
       var d = today.with(TemporalAdjusters.nextOrSame(dow))
       if (d == today && next) d = d.plusWeeks(1)
       // "letzten Freitag", "last Monday": the day before today, a look back (ignored as past later on).
@@ -507,20 +716,78 @@ object DateParser {
         setDate(d, m.range)
       }
     }
+    if (weekdayHitDate == null) {
+      WEEKDAY_ABBR_AFTER_PREP.find(text)?.let { m ->
+        val dow = ABBR_DAYS.getValue(m.groupValues[1])
+        val d = today.with(TemporalAdjusters.nextOrSame(dow))
+        if (d == today) weekdayMayBeNextWeek = true
+        weekdayHitDate = d
+        setDate(d, m.range)
+      }
+    }
+    if (weekdayHitDate == null && cjk) {
+      // "下周五" / "来週の金曜日": that weekday of next week; "这周五" / "今週の金曜": of this week; otherwise the next one.
+      val m = listOfNotNull(ZH_WEEKDAY.find(src), JA_WEEKDAY.find(src)).minByOrNull { it.range.first }
+      if (m != null) {
+        val dow = CJK_DAY_CHARS.getValue(m.groupValues[2][0])
+        val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val d = when (m.groupValues[1]) {
+          "下", "来週" -> monday.plusWeeks(1).with(TemporalAdjusters.nextOrSame(dow))
+          "下下", "再来週" -> monday.plusWeeks(2).with(TemporalAdjusters.nextOrSame(dow))
+          "这", "這", "本", "今週" -> monday.with(TemporalAdjusters.nextOrSame(dow))
+          "上", "先週" -> monday.minusWeeks(1).with(TemporalAdjusters.nextOrSame(dow))
+          "次", "今度" -> today.with(TemporalAdjusters.next(dow))
+          else -> today.with(TemporalAdjusters.nextOrSame(dow)).also { if (it == today) weekdayMayBeNextWeek = true }
+        }
+        weekdayHitDate = d
+        setDate(d, m.range)
+      }
+    }
+    fun addRelative(n: Int, unit: String, range: IntRange) {
+      when (unit) {
+        "week" -> { date = (weekdayHitDate ?: date ?: today).plusWeeks(n.toLong()); spans += range }
+        "hour" -> { val t = now.plusHours(n.toLong()); setDate(t.toLocalDate(), range); vagueTime = vagueTime ?: t.toLocalTime().withSecond(0).withNano(0) }
+        "minute" -> { val t = now.plusMinutes(n.toLong()); setDate(t.toLocalDate(), range); vagueTime = vagueTime ?: t.toLocalTime().withSecond(0).withNano(0) }
+        else -> { date = (weekdayHitDate ?: date ?: today).plusDays(n.toLong()); spans += range }
+      }
+    }
+    IN_ONE_RU.find(text)?.let { m ->
+      when (m.groupValues[1].lowercase()) {
+        "день" -> addRelative(1, "day", m.range)
+        "неделю" -> addRelative(1, "week", m.range)
+        "час" -> addRelative(1, "hour", m.range)
+        else -> addRelative(30, "minute", m.range)
+      }
+    }
+    IN_N_TR.find(text)?.let { m ->
+      val n = m.groupValues[1].toIntOrNull() ?: NUMBER_WORDS[m.groupValues[1].lowercase()] ?: return@let
+      val unit = when (m.groupValues[2].lowercase()) { "hafta" -> "week"; "saat" -> "hour"; "dakika" -> "minute"; else -> "day" }
+      addRelative(n, unit, m.range)
+    }
+    if (cjk) CJK_IN_N.find(src)?.let { m ->
+      val n = cnNumber(m.groupValues[1]) ?: return@let
+      val unit = when (m.groupValues[2]) {
+        "週間", "星期", "礼拜", "禮拜", "周", "週" -> "week"
+        "小时", "小時", "時間" -> "hour"
+        "分钟", "分鐘", "分" -> "minute"
+        else -> "day"
+      }
+      addRelative(n, unit, m.range)
+    }
     IN_N.find(text)?.let { m ->
       val n = m.groupValues[1].toIntOrNull() ?: NUMBER_WORDS[m.groupValues[1].lowercase()] ?: return@let
       val unit = m.groupValues[2].lowercase()
       when {
-        listOf("week", "woche", "sem", "sett", "tyg", "tydz").any { unit.startsWith(it) } -> {
+        listOf("week", "woche", "sem", "sett", "tyg", "tydz", "недел").any { unit.startsWith(it) } -> {
           val base = weekdayHitDate ?: date ?: today
           date = base.plusWeeks(n.toLong())
           spans += m.range
         }
-        unit.startsWith("st") || unit.startsWith("hour") || unit.startsWith("heure") || unit.startsWith("hora") || unit.startsWith("ora") || unit == "ore" || unit.startsWith("godz") -> {
+        unit.startsWith("st") || unit.startsWith("hour") || unit.startsWith("heure") || unit.startsWith("hora") || unit.startsWith("ora") || unit == "ore" || unit.startsWith("godz") || unit.startsWith("час") -> {
           val t = now.plusHours(n.toLong())
           setDate(t.toLocalDate(), m.range); vagueTime = vagueTime ?: t.toLocalTime().withSecond(0).withNano(0)
         }
-        unit.startsWith("min") -> {
+        unit.startsWith("min") || unit.startsWith("мин") -> {
           val t = now.plusMinutes(n.toLong())
           setDate(t.toLocalDate(), m.range); vagueTime = vagueTime ?: t.toLocalTime().withSecond(0).withNano(0)
         }
@@ -543,6 +810,11 @@ object DateParser {
       }
     }
     WEEKEND.find(text)?.let { setDate(today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY)), it.range) }
+    if (cjk) {
+      // "下周" / "来週" without a weekday (a weekday with it was read above): Monday of next week.
+      CJK_NEXT_WEEK.find(src)?.let { setDate(today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)), it.range) }
+      CJK_WEEKEND.find(src)?.let { setDate(today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY)), it.range) }
+    }
 
     // 3) Times.
     // A duration ("Dauer 90 Minuten", "for 30 min", "(2 Std.)", "für 2h") is no clock time.
@@ -598,6 +870,43 @@ object DateParser {
       val h = m.groupValues[1].toInt()
       if (h in 1..24) addHit(m.range, (h - 1 + 24) % 24, 15, null)
     }
+    RU_HALF.findAll(text).forEach { m ->
+      val h = RU_ORDINAL_HOURS[m.groupValues[1].lowercase()] ?: return@forEach
+      addHit(m.range, (h - 1 + 24) % 24, 30, null)
+    }
+    /** A hit with a written part of the day ("下午", "вечера") is as good as am/pm: no afternoon guess afterwards. */
+    fun addPartHit(range: IntRange, hour: Int, minute: Int) {
+      val before = hits.size
+      addHit(range, hour % 24, minute, null)
+      if (hits.size > before) hits[hits.size - 1] = hits.last().copy(explicitAmPm = true)
+    }
+    if (cjk) {
+      fun cjkHit(range: IntRange, part: String, hour: Int, minute: Int) {
+        var h = hour
+        if (part in CJK_PM && h in 1..11) h += 12
+        if (part in CJK_NOON_PART && h in 1..5) h += 12
+        if (part.isNotEmpty()) addPartHit(range, h, minute) else addHit(range, h, minute, null, explicit24h = h >= 13)
+      }
+      ZH_TIME.findAll(src).forEach { m ->
+        val part = m.groupValues[1]
+        val hourText = m.groupValues[2]
+        val h = cnNumber(hourText) ?: return@forEach
+        val extra = m.groupValues[3].isNotEmpty() || m.groupValues[4].isNotEmpty() || m.groupValues[5].isNotEmpty()
+        // "一点" is also "a little": Chinese numerals only with a part of the day, "钟" or minutes.
+        if (hourText.toIntOrNull() == null && part.isEmpty() && !extra) return@forEach
+        if (part.isEmpty() && !extra && ZH_POINTS_AFTER.containsMatchIn(src.substring(m.range.last + 1))) return@forEach
+        val min = when (m.groupValues[4]) {
+          "半" -> 30; "一刻" -> 15; "三刻" -> 45
+          else -> m.groupValues[5].takeIf { it.isNotEmpty() }?.let { cnNumber(it) } ?: 0
+        }
+        if (h in 0..24 && min in 0..59) cjkHit(m.range, part, h, min)
+      }
+      JA_TIME.findAll(src).forEach { m ->
+        val h = m.groupValues[2].toInt()
+        val min = if (m.groupValues[3].isNotEmpty()) 30 else m.groupValues[4].toIntOrNull() ?: 0
+        if (h in 0..24 && min in 0..59) cjkHit(m.range, m.groupValues[1], h, min)
+      }
+    }
     CLOCK.findAll(text).forEach {
       val marker = it.groupValues[3].ifEmpty { null }
       // "06:45" (leading zero) or "6:45 Uhr" is an unambiguous 24h clock time.
@@ -608,6 +917,33 @@ object DateParser {
     }
     DOT_CLOCK.findAll(text).forEach { addHit(it.range, it.groupValues[1].toInt(), it.groupValues[2].toInt(), null, explicit24h = true) }
     H_CLOCK.findAll(text).forEach { addHit(it.range, it.groupValues[1].toInt(), it.groupValues[2].ifEmpty { "0" }.toInt(), null) }
+    TR_SAAT.findAll(text).forEach { m ->
+      val g = m.groups[1]!!
+      val min = m.groupValues[2]
+      addHit(g.range.first..m.range.last, g.value.toInt(), min.ifEmpty { "0" }.toInt(), null, explicit24h = min.isNotEmpty())
+    }
+    TR_SUFFIX_HOUR.findAll(text).forEach { m ->
+      if (spans.any { it.first <= m.range.last && m.range.first <= it.last }) return@forEach
+      val min = m.groupValues[2]
+      addHit(m.range, m.groupValues[1].toInt(), min.ifEmpty { "0" }.toInt(), null, explicit24h = min.isNotEmpty())
+    }
+    RU_HOUR.findAll(text).forEach { m ->
+      val g = m.groups[1]!!
+      if (spans.any { it.first <= g.range.last && g.range.first <= it.last }) return@forEach
+      val min = m.groupValues[2]
+      val part = m.groupValues[4].lowercase()
+      val marked = m.groupValues[3].isNotEmpty() || part.isNotEmpty() || min.isNotEmpty()
+      // A bare "в 5" only together with a written date ("завтра в 5"), like "ab 3" in German.
+      if (!marked && date == null) return@forEach
+      var h = g.value.toInt()
+      when (part) {
+        "дня", "вечера" -> if (h in 1..11) h += 12
+        "ночи" -> if (h in 9..11) h += 12 else if (h == 12) h = 0
+      }
+      val r = g.range.first..m.range.last
+      if (part.isNotEmpty()) addPartHit(r, h, min.ifEmpty { "0" }.toInt())
+      else addHit(r, h, min.ifEmpty { "0" }.toInt(), null, explicit24h = min.isNotEmpty())
+    }
     HOUR_TO_CLOCK.findAll(text).forEach { m ->
       val g = m.groups[1]!!
       if (spans.none { it.first <= g.range.last && g.range.first <= it.last }) addHit(g.range, g.value.toInt(), 0, null)
@@ -630,10 +966,11 @@ object DateParser {
       AB_HOUR.find(text)?.let { m -> if (spans.none { it.first <= m.range.last && m.range.first <= it.last }) addHit(m.range, m.groupValues[1].toInt(), 0, null) }
     }
     if (hits.isEmpty()) NOON.find(text)?.let { addHit(it.range, 12, 0, null) }
+    if (hits.isEmpty() && cjk) CJK_NOON.find(src)?.let { addHit(it.range, 12, 0, null) }
     hits.sortBy { it.range.first }
 
-    val evening = EVENING.containsMatchIn(text)
-    val morning = MORNING.containsMatchIn(text)
+    val evening = EVENING.containsMatchIn(text) || cjk && CJK_EVENING.containsMatchIn(src)
+    val morning = MORNING.containsMatchIn(text) || cjk && CJK_MORNING.containsMatchIn(src)
     fun adjust(hit: TimeHit): LocalTime {
       val t = hit.time
       if (hit.explicitAmPm) return t
@@ -655,7 +992,7 @@ object DateParser {
       timeEnd = first.range.last
       val second = hits.getOrNull(1)
       if (second != null) {
-        val between = text.substring(first.range.last + 1, second.range.first)
+        val between = src.substring(first.range.last + 1, second.range.first)
         val joinedByAnd = AND_SEP.matches(between) &&
           BETWEEN_BEFORE.containsMatchIn(text.substring(maxOf(0, first.range.first - 12), first.range.first))
         if (RANGE_SEP.matches(between) || joinedByAnd) {
@@ -674,9 +1011,9 @@ object DateParser {
     if (time == null) {
       when {
         vagueTime != null -> { time = vagueTime; vague = true }
-        AFTERNOON.containsMatchIn(text) && date != null -> { time = LocalTime.of(15, 0); vague = true }
-        EVENING.containsMatchIn(text) && date != null -> { time = LocalTime.of(19, 0); vague = true }
-        MORNING.containsMatchIn(text) && date != null -> { time = LocalTime.of(9, 0); vague = true }
+        (AFTERNOON.containsMatchIn(text) || cjk && CJK_AFTERNOON.containsMatchIn(src)) && date != null -> { time = LocalTime.of(15, 0); vague = true }
+        evening && date != null -> { time = LocalTime.of(19, 0); vague = true }
+        morning && date != null -> { time = LocalTime.of(9, 0); vague = true }
       }
     }
 

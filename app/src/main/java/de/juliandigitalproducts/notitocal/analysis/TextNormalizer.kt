@@ -48,6 +48,8 @@ object TextNormalizer {
     }
   }
 
+  private const val TURKISH_LEADS = "ÇÖÜÂÎÛ"
+
   /** German word stems commonly typed with ae/oe/ue (only unambiguous ones). */
   private val DIGRAPH_STEMS = listOf(
     "uebermorgen", "naechst", "maerz", "fruehstueck", "frueh", "spaet", "faellig", "faellt", "muess", "koenn", "koennt",
@@ -114,6 +116,9 @@ object TextNormalizer {
       else -> return null
     }
     if (i + length > text.length) return null
+    // Turkish "Çıkış", "ÇİFT": Ç/Ö/Ü/Â/Î/Û followed by ı or İ reads as valid UTF-8 in the byte alphabet of small models
+    // ("Çı" → "Ǐ"), but in real text it is a Turkish word.
+    if (text[i] in TURKISH_LEADS && (1 until length).any { text[i + it] == 'ı' || text[i + it] == 'İ' }) return null
     val bytes = ByteArray(length)
     for (k in 0 until length) {
       val b = BYTE_OF[text[i + k]] ?: return null

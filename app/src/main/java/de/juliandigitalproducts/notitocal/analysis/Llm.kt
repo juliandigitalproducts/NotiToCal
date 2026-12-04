@@ -102,7 +102,8 @@ ${addressRule(s)}
 - TASK: something the reader should do, buy, pay, send, call back or remember, optionally with a deadline in "due" – even when a clock time is mentioned. Leave "start"/"end" null.
 - If a message has both (e.g. "bring the cake to the party on Saturday at 3"), choose EVENT and put the to-do into the description.
 - NOTE: useful information to keep (address, code for a door, idea) that is neither an event nor a task.
-- NONE: small talk, greetings, ads, newsletters, one-time passwords, delivery status, past or cancelled events.
+- Parcel notices: an announced delivery day or time window ("your parcel arrives today between 14:00 and 16:00") is an EVENT (the reader has to be at home): title like "Parcel delivery (DHL)", start/end = the window, or the date only with all_day true. A status without a coming day or window ("on its way", "has been delivered", tracking link only) is NONE.
+- NONE: small talk, greetings, ads, newsletters, one-time passwords, delivery status without an announced day or window, past or cancelled events.
 - Resolve relative dates ("tomorrow", "next Friday", "in 3 days") against the current date. Never invent a time; if the day is known but not the time, set start to the date only and all_day to true.
 ${DATE_RULES}
 - title: short and specific event/task summary ONLY (max 60 characters, e.g. "Mittagessen"), written in $language (the user's language, even if the message is in another language), without the date. NEVER put system status messages, confidence scores, or JSON into "title".
@@ -145,7 +146,7 @@ ZUSATZREGELN FÜR DATUMS-FALLBACKS UND TERMIN-UPDATES:
     val friday = today.with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.FRIDAY))
     return """
 You read one chat message and answer with one JSON object.
-kind: "EVENT" = meeting or appointment the reader attends at a date or time. "TASK" = something the reader must do or buy. "NONE" = small talk, ads or nothing to save.
+kind: "EVENT" = meeting or appointment the reader attends at a date or time. "TASK" = something the reader must do or buy. "NONE" = small talk, ads or nothing to save. An announced parcel delivery day or time window is an "EVENT"; a parcel status without one is "NONE".
 Today is ${day(today)}. Tomorrow is ${day(today.plusDays(1))}.
 Write title and description in $language. Do not put the date into the title. location: copy a place only if it is written in the message, otherwise null. Never use the greeted person's name as location; an invitation to the sender's home without an address gets the sender's name or null.
 

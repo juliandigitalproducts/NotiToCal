@@ -102,11 +102,13 @@ object Hybrid {
 
     // Places only when they really appear in the message.
     val normalizedText = text.lowercase()
-    val modelLocation = llm.location?.takeIf { loc -> loc.isNotBlank() && loc.lowercase().split(' ', ',').filter { it.length > 2 }.any { normalizedText.contains(it) } }
+    val modelMentions = llm.location?.takeIf { loc -> loc.isNotBlank() && loc.lowercase().split(' ', ',').filter { it.length > 2 }.any { normalizedText.contains(it) } }
+    // As the place itself only what the message names completely: no made-up city, no "Zoom" (PlaceText).
+    val modelLocation = de.juliandigitalproducts.notitocal.places.PlaceText.modelPlaceInText(modelMentions, text)
     // No date, time, number or appointment word in the text: a sure-sounding model answer with a place that is not in the
     // message either (small models copy "bei uns" from the prompt) is invented, e.g. "lol see you around" →
     // "Meeting with friend" on some Friday (Erkennungstest 30.11.2026, en-16).
-    val invented = llm.confidence >= 0.70 && modelLocation == null && text.none { it.isDigit() }
+    val invented = llm.confidence >= 0.70 && modelMentions == null && text.none { it.isDigit() }
 
     val kind = when {
       // Cancellations and ads look like appointments to small models; the rules know better.
@@ -114,7 +116,7 @@ object Hybrid {
       signals.noise >= 0.3 && !rulesFound -> Kind.NONE
       // Nothing in the text points to an appointment or a task: small models then tend to invent one.
       // However, if the model found an event/task with good confidence (e.g. foreign languages where rule keywords don't match) or a location, let AI take over.
-      modelFound && !rulesFound && !w.hasAnything && signals.event < 0.2 && signals.task < 0.2 && llm.confidence < 0.70 && !hasForeignScript && modelLocation == null -> Kind.NONE
+      modelFound && !rulesFound && !w.hasAnything && signals.event < 0.2 && signals.task < 0.2 && llm.confidence < 0.70 && !hasForeignScript && modelMentions == null -> Kind.NONE
       // No date, time or number at all, and the rules saw nothing: any date of the model is made up ("see you around").
       modelFound && !rulesFound && !w.hasAnything && invented && !hasForeignScript -> Kind.NONE
       // The model missed it, the rules did not.

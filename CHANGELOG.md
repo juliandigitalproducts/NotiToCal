@@ -1,3 +1,84 @@
+## 0.1.9
+
+### Neue Sprachen
+- **Japanisch, Chinesisch (vereinfacht), Russisch und Türkisch:** Die App-Oberfläche gibt es jetzt in diesen vier
+  Sprachen, insgesamt also in 11 Sprachen. NotiToCal erkennt Termine auch in Nachrichten in diesen Sprachen, zum Beispiel
+  „明日15時に渋谷で打ち合わせ“, „Встреча в пятницу в 15:00 в офисе“ oder „Yarın saat 14:00'te toplantı var“.
+- Alle Beispiele in der Stil-Auswahl gibt es in jeder App-Sprache.
+
+### Stile
+- **Drei neue Stile:** „Gruppenchat“ (💬, Ort oben, darunter wer was geschrieben hat), „Übersicht“ (Uhrzeit, Ort und
+  Notizen untereinander) und für Aufgaben „Mit Fälligkeit“ (⏰ mit Fälligkeitsdatum).
+- Leere Angaben hinterlassen keine leeren Zeilen wie „📍“ oder „Ort:“ mehr. Notizzeilen wie „Mitbringen:“ bleiben in
+  jedem Stil erhalten.
+- Ändert sich Zeit oder Ort eines Eintrags nachträglich, zeigt der Stil die neuen Angaben.
+- Lange Titel werden in der Vorschau sauber gekürzt, im Kalender bleiben sie vollständig.
+
+### Gespräche und Gruppenchats
+- **Nachträge werden übernommen:** Schreibt jemand kurz danach „doch lieber 20 Uhr“ oder „im Café Lotte“, ändert
+  NotiToCal den eben erkannten Termin, statt einen zweiten anzulegen.
+- **Absagen im Chat:** „Sorry, wir müssen absagen“ verwirft den noch offenen Vorschlag. Einträge, die schon im Kalender
+  stehen, bleiben unangetastet.
+- Ein im Gespräch genannter Tag („Samstag geht bei mir“) wird übernommen, auch wenn die Uhrzeit erst später kommt.
+- Der Titel nennt das Thema des Gesprächs („Weihnachtsmarkt mit Kai und Nina“) statt eines Treffpunkts.
+
+### Erkennung
+- Erkannt werden jetzt auch Kurzformen wie „Kino am Fr um 20:15“, Verschiebungen („auf Sonntag 19 Uhr verschieben“),
+  Tippfehler wie „morgn“ und Anlässe wie „zum Essen“, „Kaffee“, „Retro“ oder „Kneipenquiz“.
+- **Paketnachrichten:** Ein angekündigtes Zustellfenster („kommt morgen zwischen 10 und 13 Uhr“) wird wie bisher ein
+  Termin. „Wurde zugestellt“ wird kein Termin mehr. KI-Modelle folgen jetzt derselben Regel.
+
+### Ortserkennung
+- Abkürzungen wie „Str.“, „Bhf.“ oder „Hbf.“ und unvollständige Adressen werden erkannt und für die Suche ausgeschrieben.
+- Räume („Raum 2.14“, „room Atlas“), Treffpunkte ohne Doppelpunkt und ein Lokal vor der Adresse („Café Lotte,
+  Hauptstr. 3“) werden als Ort übernommen.
+- „Bei mir“, „im Büro“ oder „bei Oma“ werden nur über Orte ergänzt, die NotiToCal schon kennt, und nie im Internet
+  gesucht. Online-Treffen bekommen keinen erfundenen Ort mehr.
+
+### Erkennung: Titel und Notizen
+- **Titel sagen, was, mit wem und wo:** Statt eines ganzen, abgeschnittenen Chatsatzes („Ich gehe davon aus, dass …“)
+  heißt ein Termin jetzt zum Beispiel „Essen mit Tom im Restaurant“, „Kaffee mit Jonas im Café Mondschein“ oder
+  „Lunch with Sam at Rosie's“. Ein Satzstück, das schon wie ein Titel aussieht („Probe im Gemeindesaal“), bleibt.
+  Absender ohne Person (Praxis, Lieferdienst) stehen weiter in Klammern.
+- **Namen ohne Emoji und nur mit Vornamen** im Titel („Kino mit Anna und Lukas“). Mit „Absender im Titel“ aus
+  verschwinden auch diese Namen.
+- **Notizen passen zum Termin:** Über der Nachricht steht, von wem und über welche App sie kam. Ist die Uhrzeit nur
+  geschätzt („heute Abend“ → 19:00), steht das dabei. Ein aus mehreren Chat-Nachrichten zusammengesetzter Termin
+  bekommt die Nachrichten zum Plan (mit Absender) als Notizen, nicht mehr nur die letzte Nachricht des Chats.
+- **Weniger falsche Termine:** Ein Wochentag in der Vergangenheit („sie war Montag schon hier“) wird nicht mehr zum
+  nächsten Montag. Ein Termin, den erst noch jemand ansetzt („er stellt einen Termin ein“, „I'll send you an invite“),
+  wird ohne Uhrzeit kein Kalendereintrag.
+- **Geschätzte Uhrzeiten werden nie automatisch eingetragen:** Höchstens 80 % Sicherheit, NotiToCal fragt vorher.
+- Ein aus dem Chat zusammengesetzter Termin erklärt jetzt richtig, warum er nicht automatisch eingetragen wurde
+  (vorher stand dort widersprüchlich „Automatisch eingetragen …“).
+- Die Duplikatprüfung vergleicht Titel ohne Absendernamen; kurze Titel desselben Absenders gelten dadurch nicht mehr
+  vorschnell als verwandt.
+
+### Sicherung und Gerätewechsel
+- **Du wählst selbst, was in die Sicherung kommt:** Zugangsdaten, Standortverlauf, Nachrichtenverlauf,
+  Duplikat-Verlauf, Widget-Einstellungen, Screenshots und On-Device-Modelle lassen sich einzeln an- und abwählen.
+  Einstellungen, Quellen, Ziele und Regeln sind immer dabei.
+- **Auch beim Einspielen wählst du aus:** Die App zeigt, was die Sicherung enthält, und du übernimmst nur die Teile,
+  die du willst – zum Beispiel nur den Nachrichtenverlauf auf ein schon eingerichtetes Gerät. Abgewählte Teile bleiben
+  auf dem Gerät, wie sie sind. Nach dem Passwort fragt die App nur, wenn ein gewählter Teil es braucht.
+- Die Sicherung kann jetzt auch den **Nachrichtenverlauf** mitnehmen. Daraus entstehen die **Statistik** und die
+  **Startseite**: Nach einem Gerätewechsel sind beide wieder da, statt leer zu beginnen. Der Verlauf enthält
+  Nachrichtentexte und Absender und wird deshalb – wie der Standortverlauf – nur mit deinem Sicherungspasswort
+  verschlüsselt gespeichert.
+- **Screenshots und Vorschaubilder** der Einträge können mitgesichert werden, ebenfalls nur verschlüsselt.
+- **Heruntergeladene On-Device-Modelle** können mitgesichert werden, damit sie auf dem neuen Gerät nicht erneut
+  heruntergeladen werden müssen. Ein ausgewähltes Modell ist nach dem Einspielen wieder eingestellt.
+- **Widget-Einstellungen** (Aussehen, Kalender, Schaltflächen) werden gesichert. Auf dem neuen Gerät bekommt ein neu
+  platziertes Widget derselben Art automatisch diese Einstellungen.
+- Mit Bildern oder Modellen wird die Sicherung eine ZIP-Datei; ohne sie bleibt es eine JSON-Datei wie bisher.
+- Beim Erstellen und Einspielen einer Sicherung zeigt die App einen Fortschrittshinweis.
+- Wird dieselbe Sicherung zweimal eingespielt, entstehen keine doppelten Einträge; vorhandene Einträge auf dem neuen
+  Gerät bleiben erhalten. Wiederhergestellte Nachrichten werden nicht noch einmal in den Kalender eingetragen, falls
+  sie erneut eintreffen.
+- Enthält eine Sicherung keinen Nachrichtenverlauf (alle Sicherungen aus NotiToCal 0.1.8 und älter sowie aus
+  CalNotifAI), sagt die App das nach dem Import ausdrücklich. Statistik und Startseite beginnen dann leer.
+- Ältere Sicherungen lassen sich weiterhin wie bisher einspielen.
+
 ## 0.1.8
 
 **Neustart mit Version 0.1.8.** Ältere Versionen wurden aus Kompatibilitätsgründen entfernt. Bitte diese Version neu

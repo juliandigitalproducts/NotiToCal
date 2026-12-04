@@ -5,7 +5,7 @@ package de.juliandigitalproducts.notitocal.analysis
 
 /**
  * The larger vocabulary of the rules and the pre-filter, kept apart from the scoring logic in [RuleEngine]. Words are
- * matched as whole words (German compounds through their tails), so generic words that also appear in unrelated
+ * matched as whole words (German compounds through their tails; Chinese and Japanese, written without spaces, as substrings), so generic words that also appear in unrelated
  * messages ("Bank", "Spiel", "Start") are only listed as phrases. Weights stay moderate: a word alone rarely decides,
  * it lets a message with a date reach the analysis.
  */
@@ -70,6 +70,34 @@ object Lexicon {
       "przedstawienie", "wystawa", "festiwal", "seminarium", "warsztaty", "szkolenie", "konferencja", "egzamin", "mecz", "turniej", "wycieczka", "grill",
       "piknik", "chrzciny", "pogrzeb", "notariusz", "adwokat", "wideorozmowa", "odlot", "przylot", "dostawa", "odbiór", "rezerwacja",
       "potwierdzenie rezerwacji", "przełożone")
+    // de – common invitations found missing in the Erkennungstest 03.12.2026 ("Kommt ihr am 24.12. zum Essen?")
+    put(0.3, "kaffee", "auf einen kaffee", "coffee", "retro", "retrospektive", "retrospective", "sprint review")
+    put(0.3, "zum essen", "zum abendessen", "zum mittagessen", "essen bei", "weihnachtsmarkt", "kneipenquiz", "pubquiz", "spieletreff", "skifahren")
+    // ru – with the case forms people write ("на встречу", "на приём", "до встречи")
+    put(0.45, "встреча", "встречу", "встречи", "встрече", "встретимся", "встретиться", "увидимся", "собрание", "совещание", "совещания",
+      "приём", "прием", "приёма", "приема", "запись к врачу", "собеседование", "бронирование", "забронировано")
+    put(0.35, "врач", "врачу", "врача", "стоматолог", "стоматологу", "стоматолога", "парикмахер", "парикмахеру", "ужин", "обед", "день рождения", "дня рождения", "свадьба", "свадьбу", "концерт",
+      "вечеринка", "вечеринку", "созвон", "звонок", "тренировка", "тренировку", "кино", "экзамен", "семинар", "вебинар", "конференция",
+      "репетиция", "репетицию", "праздник", "мероприятие", "рейс", "вылет", "поезд", "сбор", "автосервис", "техосмотр", "шиномонтаж")
+    // tr – with the common case endings ("toplantıya", "randevunuz")
+    put(0.45, "toplantı", "toplantıya", "toplantıda", "toplantısı", "toplantimiz", "toplantımız", "toplanti", "randevu", "randevuya", "randevunuz",
+      "randevum", "randevusu", "buluşma", "buluşalım", "bulusalim", "buluşuyoruz", "görüşme", "görüşmesi", "görüşelim", "gorusme", "mülakat",
+      "iş görüşmesi", "rezervasyon", "rezervasyonunuz")
+    put(0.35, "akşam yemeği", "öğle yemeği", "kahvaltı", "kahvaltıya", "doğum günü", "doğum gününe", "dogum gunu", "düğün", "düğüne", "nişan",
+      "konser", "konsere", "parti", "partiye", "doktor", "doktora", "diş hekimi", "dişçi", "dişçiye", "sinema", "sinemaya", "sınav", "antrenman",
+      "seminer", "kurs", "prova", "maç", "maça", "uçuş", "kahve içelim", "yemeğe")
+    // ja – substring matches (no spaces in Japanese), so only words that are no part of everyday words
+    put(0.45, "会議", "打ち合わせ", "打合せ", "ミーティング", "予約", "面接", "待ち合わせ", "会いましょう", "会おう", "診察", "面談", "朝会", "集合")
+    put(0.35, "飲み会", "食事", "ランチ", "ディナー", "歯医者", "病院", "誕生日", "結婚式", "コンサート", "ライブ", "パーティー", "約束", "映画",
+      "試験", "説明会", "授業", "練習", "研修", "セミナー", "フライト")
+    put(0.25, "電話します", "電話する", "電話で")
+    // Erkennungstest 03.12.2026: year-end and farewell parties are the most common evening plans in Japanese chats.
+    put(0.4, "忘年会", "新年会", "歓迎会", "送別会", "女子会", "同窓会")
+    // zh (simplified)
+    put(0.45, "会议", "开会", "见面", "约会", "预约", "面试", "聚会", "碰头", "挂号", "看医生")
+    put(0.35, "聚餐", "晚饭", "晚餐", "午饭", "午餐", "牙医", "医生", "生日", "婚礼", "音乐会", "演唱会", "派对", "电影", "考试", "培训", "讲座",
+      "研讨会", "排练", "航班", "火车")
+    put(0.25, "吃饭", "喝咖啡")
   }
 
   /** To-do vocabulary beyond the core words in [RuleEngine]. */
@@ -93,6 +121,19 @@ object Lexicon {
     put(0.4, "fatura", "lembrete de pagamento", "formulário", "preencher", "documentos", "renovar", "cancelar", "avisa-me", "responde-me", "até dia", "trabalho de casa")
     // pl
     put(0.4, "faktura", "przypomnienie o płatności", "formularz", "wypełnić", "dokumenty", "odnowić", "wypowiedzenie", "daj znać", "odpisz", "do dnia", "zadanie domowe")
+    // ru
+    put(0.45, "не забудь", "не забудьте", "напомни", "напоминание", "оплатить", "оплатите", "перезвони", "перезвоните", "срок до")
+    put(0.35, "купить", "купи", "позвони", "позвоните", "отправить", "отправь", "заполнить", "сдать", "дай знать")
+    put(0.25, "нужно", "надо", "lazım")
+    // tr
+    put(0.45, "unutma", "unutmayın", "hatırlat", "hatırlatma", "son ödeme", "ödemeyi", "geri ara", "beni ara", "son gün")
+    put(0.35, "satın al", "almayı", "öde", "ödemek", "gönder", "doldur", "teslim", "haber ver", "yapman gerek")
+    // ja
+    put(0.45, "忘れないで", "忘れずに", "締め切り", "締切", "提出", "支払い", "振込", "振り込み", "リマインド")
+    put(0.35, "買って", "送って", "電話して", "連絡して")
+    // zh
+    put(0.45, "别忘了", "不要忘记", "记得", "截止", "提交", "付款", "缴费", "交费", "提醒")
+    put(0.35, "帮我买", "顺便买", "回电话", "打电话给", "发给")
   }
 
   /** Advertising, account and system messages: lower the relevance (substrings, so only unambiguous phrases). */
@@ -104,7 +145,24 @@ object Lexicon {
     "acquista ora", "portes grátis", "compre agora", "darmowa dostawa", "kup teraz",
     // payment confirmations (PayPal, banking apps): a date in them is the booking date, no appointment
     "zahlung vom", "kartenzahlung", "lastschrift", "geld gesendet", "geld erhalten", "you sent", "you've sent",
+    // ru, tr, ja, zh
+    "скидка", "скидки", "распродажа", "промокод", "код подтверждения", "акция действует", "бесплатная доставка", "indirim", "kampanya",
+    "doğrulama kodu", "dogrulama kodu", "ücretsiz kargo", "hemen al", "セール", "割引", "クーポン", "認証コード", "確認コード", "送料無料",
+    "优惠", "折扣", "促销", "验证码", "包邮", "限时",
   )
+
+  /**
+   * Cancellations in Russian, Turkish, Japanese and Chinese (the other languages are in [RuleEngine]). Only the forms that
+   * say it happened ("отменили", "iptal edildi", "中止になりました", "取消了"), not the hint of a confirmation
+   * ("キャンセル料", "如需取消"). "İptal" is lower-cased to "i̇ptal" (with a combining dot), hence the optional U+0307.
+   */
+  private val CANCEL = rx(
+    """\b(?:отмен(?:яется|яются|или|ила|ил|ено|ена|[её]н|ены)|не\s+состо(?:ится|ятся)|i\u0307?ptal\s+(?:edildi|edilmiştir|edilmistir|oldu|ettik|ettim|ediyoruz|ediyorum)|yapılmayacak|yapilmayacak)\b|""" +
+      """中止|キャンセルになり|キャンセルしま|キャンセルさせて|休講|取消了|已取消|被取消|要取消|取消掉|不去了|来不了|去不了""",
+  )
+
+  /** A cancellation written in one of the newer recognition languages. */
+  fun cancelled(text: String): Boolean = CANCEL.containsMatchIn(text)
 
   /**
    * Strong signals of a real appointment even without event words: meeting links, calendar files, booking or

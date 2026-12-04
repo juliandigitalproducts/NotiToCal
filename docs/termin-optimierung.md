@@ -300,3 +300,49 @@ Harte Schwellen in `TerminErkennungTest`: gesamt ≥ 95 %, Negativbeispiele 100 
 - „nächsten Freitag“ an einem Donnerstag bleibt der morgige Freitag (bestehende Konvention, im Deutschen mehrdeutig).
 - Die 78 Fixtures sind selbst geschrieben und zum Tuning benutzt; die 100 % sind deshalb optimistisch. Der Holdout (13/14) ist die ehrlichere Zahl.
 
+## Nachtrag 02.12.2026: Titel, Notizen, Plausibilität (Commit `85489ac`, auf `main`)
+
+Anlass: echte Fälle vom Gerät, in denen Titel ganze Chatsätze waren und Notizen nicht zum Termin passten. Die echten
+Nachrichten wurden nur zur Analyse benutzt; die Tests bilden die Muster mit ausgedachten Nachrichten nach
+(`ErkennungTitelNotizenTest`, `ErkennungNotizenPipelineTest`).
+
+| Ursache | Änderung |
+|---|---|
+| `buildTitle` nahm den Satz mit dem ersten Signalwort, auf 67 Zeichen gekürzt | neu `TitleBuilder`: Satzstück nur, wenn es wie ein Titel aussieht (≤ 8 Wörter, ≤ 50 Zeichen, kein Ich/Du-Satz); sonst Anlass aus der Nachricht (Komposita wie „Elternabend“, Themenliste, sonst „Treffen“/„Termin“) + „mit <Vorname>“ + Ort mit Präposition. Etiketten („Erinnerung:“), Links, Frageformeln („Can we do the …“, „Hast du Lust auf …“) und das Verb nach dem Thema fallen weg |
+| Absender als „(Name)“, mit Emoji | Person: „mit Vorname“ ohne Emoji; keine Person (Praxis, Firma): weiter in Klammern. `Privacy.senderNames` kennt auch den Namen ohne Emoji |
+| Notizen eines Gesprächstermins = letzte Nachricht (`Pipeline`, `c.text`) | `AggregatedSlotState.planMessages`: Nachrichten zum Plan, mit Absender, max. 10 |
+| Notizen ohne Herkunft | Kopfzeile „Nachricht von X (App)“, „Uhrzeit geschätzt“; nur mit „Nachrichtentext behalten“, Name nur mit „Absender im Titel“; `Detection.notesHeader` – Webhook/Server ohne Quelle bekommen ihn nicht |
+| Wochentag in der Vergangenheit → nächster | `DateParser.inPastClause`: Wochentag im Teilsatz mit „war/hatte/was/had“ ohne Plan-/Verschiebungswort zählt als vergangen; ein späterer Wochentag gewinnt |
+| Termin, den jemand erst ansetzt | `RuleEngine.UNSCHEDULED`: ohne Uhrzeit Ereignis-Punkte ≤ 0,25 |
+| „heute Abend“ → 19:00 mit 97 % | `VAGUE_TIME_MAX` = 0,80 (unter der Standardschwelle 0,85) |
+| Hinweis „Automatisch eingetragen“ bei Gesprächsterminen, die gefragt werden | neuer Grund `Why.CONVERSATION` |
+| Duplikatprüfung: Absendername im Titel trieb die Ähnlichkeit kurzer Titel hoch | `DuplicateJudge` vergleicht Titel ohne Absendernamen |
+
+Messung (Regeln, gleiche Fälle vorher → nachher):
+
+| Messung | vorher | nachher |
+|---|---|---|
+| `TerminErkennungTest` vollständig korrekt | 78/78 | 78/78 |
+| `Erkennung40Test` Regeln vollständig korrekt | 26/40 | 27/40 |
+| Satzartige Titel (Ich/Du-Satz, Frage, > 8 Wörter, „…“) in `termin/faelle.json` | 17 von 66 | 1 von 66 (eine Absage, als Aufgabe erkannt; Aufgabentitel unverändert) |
+| Satzartige Titel in `erkennung40/faelle.json` | 14 von 33 | 1 von 33 (eine Aufgabe, Aufgabentitel unverändert) |
+| Unit-Tests | 393 | 413, alle grün; `lintRelease` grün |
+
+Verhaltensänderungen: Titel in der App sehen anders aus („Treffen mit Alex beim Italiener“ statt
+„Treffen beim Italiener (Alex)“); Termine mit geschätzter Uhrzeit werden nicht mehr automatisch eingetragen.
+Aufgabentitel sind unverändert. Offen: Themen- und Wortlisten sind deutsch/englisch; andere Sprachen behalten den
+bisherigen Satzstück-Titel, sofern er kurz genug ist, sonst „Termin“/„Appointment“.
+
+### Stand 02.12.2026
+
+- **Code:** `85489ac` („Erkennung: Titel aus Bausteinen, passende Notizen, weniger falsche Termine“) liegt auf `main`,
+  per Fast-Forward vom Branch `erkennung-titel-notizen` übernommen. Unit-Tests 413 grün (3 übersprungen), `lintRelease`
+  grün, Secret-Scan ohne Funde.
+- **Release:** noch keins. Der Push auf `main` lief mit `[skip ci]`; `version.properties` steht weiter auf 0.1.8
+  (versionCode 11). Der nächste Push auf `main` ohne `[skip ci]` veröffentlicht **0.1.9** mit beiden Abschnitten des
+  CHANGELOG: „Erkennung: Titel und Notizen“ und „Sicherung und Gerätewechsel“ (`05829d7`).
+- **Vor dem Release offen:** Gerätetest der neuen Titel und Notizen mit echten Benachrichtigungen; Gerätetest der
+  Sicherung mit großen ZIP-Dateien (Bilder, On-Device-Modelle).
+- **Bekannte Lücken:** Aufgabentitel unverändert (noch Satzstücke); Anlass- und Wortlisten nur deutsch/englisch; in der
+  Kopfzeile eines Gesprächstermins stehen mehrere Namen mit Komma statt „und“; ein Gesprächstermin aus echten Chats ist
+  nur mit ausgedachten Nachrichten getestet.

@@ -49,6 +49,10 @@ class RuleStylesTest {
       "task_next" -> "⚡ $t" to lines("Als Nächstes: $notes")
       "task_note" -> "📝 $t" to lines("Notiz: $notes")
       "task_plain" -> t to notes
+      // "morgen um 15 Uhr" / "morgen" from Fri 20.11.2026: the time line the rules' entry gets.
+      "event_chat" -> "💬 $t" to lines("📍 $l", notes)
+      "event_summary" -> t to lines("🕒 21.11.2026 · 15:00–16:00", "📍 $l", "Notizen: $notes")
+      "task_due" -> "⏰ $t" to lines("Fällig: 21.11.2026", notes)
       else -> error(id)
     }
   }
