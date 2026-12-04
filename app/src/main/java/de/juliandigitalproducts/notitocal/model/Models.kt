@@ -87,6 +87,8 @@ data class Detection(
   @SerialName("sender_name") val senderName: String? = null,
   /** The description was made without the message ("Keep message text" off), so it carries none of it. */
   @SerialName("message_free_description") val messageFreeDescription: Boolean = false,
+  /** Lines the app put above the message in the notes (sender, app, "time estimated"); they go with the message. */
+  @SerialName("notes_header") val notesHeader: String? = null,
 ) {
   fun startDateTime(): LocalDateTime? = parseDateTime(start)
   fun endDateTime(): LocalDateTime? = parseDateTime(end)
@@ -141,6 +143,8 @@ enum class Why {
   LOCATION_ONLY,
   /** Similar entry at another time on the same day, and no AI could tell whether it was moved: to be confirmed. */
   POSSIBLE_DUPLICATE,
+  /** Assembled from several chat messages: always to be confirmed, whatever the confidence. */
+  CONVERSATION,
 }
 
 /** Status of a logged detection. */

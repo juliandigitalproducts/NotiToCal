@@ -21,13 +21,17 @@ import kotlinx.serialization.json.longOrNull
  *   and the WhatsApp voice folders) and plain-text `secrets`.
  * - version 2, CalNotifAI 1.5.0 – 1.5.3: adds `secretsEncrypted` (password-protected secrets).
  * - version 3, CalNotifAI 1.5.4 and later: adds `ignoredDuplicates` and `mergeHistory`; from 1.5.18 also
- *   `placesEncrypted`. NotiToCal writes the same version 3 with `app` "NotiToCal".
+ *   `placesEncrypted`. NotiToCal up to 0.1.8 writes the same version 3 with `app` "NotiToCal".
+ * - version 4, NotiToCal after 0.1.8: adds `historyEncrypted` (the message history behind statistics and overview),
+ *   `widgets`, `mediaKey` and `models`. With screenshots or on-device models the backup is a ZIP file ([BackupArchive]) whose
+ *   first entry is this JSON document; without them it stays a plain JSON file.
+ *   No earlier version ever exported the message history, so restoring an older backup starts with empty statistics.
  *
  * Fields this version does not know are ignored; a single unreadable value (a damaged or hand-edited entry) only drops
  * that value instead of the whole import. [UnreadableBackupException] is thrown only when the file is no backup at all.
  */
 object BackupMigration {
-  const val CURRENT_VERSION = 3
+  const val CURRENT_VERSION = 4
   const val APP = "NotiToCal"
 
   /** App names a backup may carry: this app and its predecessor CalNotifAI (also as package name). */
@@ -75,7 +79,8 @@ object BackupMigration {
       if (settings["settingsVersion"] is JsonPrimitive) settings
       else JsonObject(settings + ("settingsVersion" to JsonPrimitive(V1_SETTINGS_VERSION)))
     }
-    // Version 2 added secretsEncrypted (optional), version 3 the duplicate history (optional).
+    // Version 2 added secretsEncrypted (optional), version 3 the duplicate history (optional), version 4 the
+    // encrypted message history (optional).
     else -> backup
   }
 
@@ -109,6 +114,13 @@ object BackupMigration {
         decodeOrNull(element) { AppJson.decodeFromJsonElement(DuplicateMatcher.MergeHistoryRecord.serializer(), it) }
       },
       placesEncrypted = decodeOrNull(obj["placesEncrypted"]) { AppJson.decodeFromJsonElement(EncryptedSecrets.serializer(), it) },
+      historyEncrypted = decodeOrNull(obj["historyEncrypted"]) { AppJson.decodeFromJsonElement(EncryptedSecrets.serializer(), it) },
+      mediaKey = decodeOrNull(obj["mediaKey"]) { AppJson.decodeFromJsonElement(MediaKeyInfo.serializer(), it) },
+      widgets = (obj["widgets"] as? JsonArray).orEmpty().mapNotNull { element ->
+        decodeOrNull(element) { AppJson.decodeFromJsonElement(de.juliandigitalproducts.notitocal.widget.WidgetBackup.serializer(), it) }
+      },
+      models = (obj["models"] as? JsonArray).orEmpty()
+        .mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content },
     )
   }
 

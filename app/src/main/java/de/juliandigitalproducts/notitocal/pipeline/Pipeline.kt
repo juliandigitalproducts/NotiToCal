@@ -7,9 +7,11 @@ import android.content.Intent
 import de.juliandigitalproducts.notitocal.NotiToCalApp
 import de.juliandigitalproducts.notitocal.R
 import de.juliandigitalproducts.notitocal.analysis.Analyzer
+import de.juliandigitalproducts.notitocal.analysis.ConversationAggregator
 import de.juliandigitalproducts.notitocal.analysis.Decision
 import de.juliandigitalproducts.notitocal.analysis.StyleTemplates
 import de.juliandigitalproducts.notitocal.analysis.TextNormalizer
+import de.juliandigitalproducts.notitocal.analysis.TitleBuilder
 import de.juliandigitalproducts.notitocal.data.AppSettings
 import de.juliandigitalproducts.notitocal.data.HistoryPolicy
 import de.juliandigitalproducts.notitocal.data.TargetType
@@ -106,6 +108,11 @@ class Pipeline(private val app: NotiToCalApp) {
     var earlySession: de.juliandigitalproducts.notitocal.analysis.ConversationAggregator.AggregatedSlotState? = null
     if (!userInitiated) {
       val pre = preCheck(c, s, hash)
+      // A follow-up to what this chat just planned ("ach nee, lieber 20 Uhr", "doch im Café Mondschein", "wir müssen
+      // das Mittagessen absagen") changes that suggestion instead of starting anew – also when it is short.
+      if ((pre == null || pre.first == Why.TOO_SHORT) && c.source == SourceType.NOTIFICATION && c.sender.isNotBlank() && !isSelfTest(c)) {
+        chatFollowUp(c, s, received, quiet)?.let { return it }
+      }
       // Short answers in a chat ("ja", "14 Uhr", "der 4te") say nothing on their own but belong to the conversation:
       // they still go into its thread, and when that completes an appointment the message is processed after all.
       if (pre?.first == Why.TOO_SHORT && c.source == SourceType.NOTIFICATION && c.sender.isNotBlank() && c.text.isNotBlank()) {
@@ -134,7 +141,8 @@ class Pipeline(private val app: NotiToCalApp) {
     // its prompt), with the message as notes only when it may be kept.
     val language = app.resources.configuration.locales[0]?.language ?: java.util.Locale.getDefault().language
     fun styled(d: Detection) = StyleTemplates.applyToRuleEntry(
-      Privacy.titleForTargets(d, c.sender, s), s.eventTemplateId, s.taskTemplateId, language, withMessage = s.storeMessageText || keepText,
+      Privacy.titleForTargets(withNotesHeader(d, c, s, keepText), c.sender, s), s.eventTemplateId, s.taskTemplateId, language,
+      withMessage = s.storeMessageText || keepText,
     )
 
     val sessionState = earlySession ?: aggregate()
@@ -219,8 +227,17 @@ class Pipeline(private val app: NotiToCalApp) {
     // Several messages together can form an appointment ("am 14ten" + "Musterstraße 3" + "ok machen wir so").
     // Such an assembled event is only suggested (ASK), never added automatically, see below.
     // Also when the last message alone says too little to be kept ("der 4te": a day, but no appointment by itself).
+    // A message with a time and place but no day of its own ("18:30 am Haupteingang") in a chat that already named the
+    // day ("Mittwoch nach der Arbeit"): the conversation's day wins over the guessed "today" (Erkennungstest 03.12.2026).
+    val threadDayWins = rawDetection.kind == Kind.EVENT && sessionState.dateWritten && sessionState.messageCount >= 2 &&
+      sessionState.date != null && rawDetection.startDateTime()?.toLocalDate() != sessionState.date &&
+      !de.juliandigitalproducts.notitocal.analysis.DateParser.parse(c.text, received).dateExplicit
+    // "Thursday 4pm then, room Atlas" alone is a "Termin"; the chat said what it is ("Retro this week?").
+    val threadNamesIt = rawDetection.kind == Kind.EVENT && sessionState.hasTopic && sessionState.messageCount >= 2 &&
+      sessionState.dateWritten && sessionState.date == rawDetection.startDateTime()?.toLocalDate() &&
+      TitleBuilder.isGenericTitle(rawDetection.title)
     val promotable = sessionState.promotable && (
-      rawDetection.kind == Kind.NONE ||
+      rawDetection.kind == Kind.NONE || threadDayWins || threadNamesIt ||
         (rawDetection.kind == Kind.EVENT && Analyzer.decide(styled(rawDetection), c.text, s, LocalDateTime.now(clock)).decision == Decision.IGNORE)
       )
     // Joined after a long pause on weak evidence: the local model decides whether it is still the same plan. Without
@@ -230,7 +247,12 @@ class Pipeline(private val app: NotiToCalApp) {
     val effectiveDetection = if (promoted) {
       val st = sessionState.street ?: ""
       val nr = sessionState.houseNumber ?: ""
-      val loc = sessionState.location ?: if (st.isNotBlank()) "$st $nr".trim() else null
+      // A written address first, then a street, then the place one of the messages names ("im Proberaum", "at Taverna Olympia").
+      val loc = sessionState.location ?: (if (st.isNotBlank()) "$st $nr".trim() else null)
+        ?: rawDetection.location?.takeIf { rawDetection.kind == Kind.EVENT && it.isNotBlank() }
+        ?: sessionState.planMessages.asReversed().firstNotNullOfOrNull { m ->
+          de.juliandigitalproducts.notitocal.analysis.RuleEngine.extractLocation(m.text, m.sender)
+        }
       val allDay = sessionState.time == null
       val fmt = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
       val startDt = sessionState.time?.let { sessionState.date!!.atTime(it) }
@@ -242,7 +264,8 @@ class Pipeline(private val app: NotiToCalApp) {
         kind = Kind.EVENT,
         // "Kino mit Anna und Tom" (more than three people: the group's name) when names may be in titles.
         title = sessionState.peopleTitle?.takeIf { s.senderInTitle } ?: sessionState.title ?: app.getString(R.string.default_meeting_title),
-        description = if (s.storeMessageText) c.text else "",
+        // The messages that carry the plan, not only the newest one ("bin am Gate" after ten messages about the meeting).
+        description = if (s.storeMessageText) sessionNotes(sessionState, s.senderInTitle) else "",
         start = startDt?.format(fmt) ?: sessionState.date.toString(),
         end = endDt?.format(fmt),
         allDay = allDay,
@@ -278,8 +301,10 @@ class Pipeline(private val app: NotiToCalApp) {
       else -> effectiveDetection
     }
     val outcome = Analyzer.decide(styled(detection), c.text, s, LocalDateTime.now(clock))
-    var realDecision = if (detection.engine == SESSION_ENGINE && outcome.decision == Decision.AUTO) Decision.ASK else outcome.decision
-    var why = outcome.why
+    // An assembled event is only ever suggested; its explanation says so instead of "added automatically".
+    val sessionAsk = detection.engine == SESSION_ENGINE && outcome.decision == Decision.AUTO
+    var realDecision = if (sessionAsk) Decision.ASK else outcome.decision
+    var why = if (sessionAsk) Why.CONVERSATION else outcome.why
     var whyValue = outcome.value
     var whyLimit = outcome.limit
     var note = outcome.note
@@ -411,6 +436,58 @@ class Pipeline(private val app: NotiToCalApp) {
   }
 
   /**
+   * A message that only changes what the same chat planned a moment ago (Erkennungstest 03.12.2026):
+   * - a clock time without a day of its own ("ach nee, lieber 20 Uhr", "Korrektur: erst um 20 Uhr", "в 18:00") moves the
+   *   start of that suggestion or entry; a place ("doch im Café Mondschein", "at Taverna Olympia") fills in its place;
+   * - a cancellation ("wir müssen das Mittagessen absagen") withdraws a suggestion that was not added yet. An entry that
+   *   is already in the calendar is never removed automatically; the message then takes the normal way.
+   * In a group only the person who proposed it, or a clear cancellation word, cancels; "kann nicht" of another member
+   * is no cancellation of the whole plan. Null: no follow-up, the message is processed as usual.
+   */
+  private suspend fun chatFollowUp(c: Captured, s: AppSettings, received: LocalDateTime, quiet: Boolean): Result? {
+    val text = c.text.trim()
+    if (text.isBlank()) return null
+    val wallNow = System.currentTimeMillis()
+    val entry = app.log.entries.value
+      .filter { it.detection.kind == Kind.EVENT && it.status in listOf(Status.PENDING, Status.ADDED, Status.PARTIAL) }
+      .filter { ChatScope.sameChat(c.packageName, c.sender, it.packageName, it.sender, c.isGroup, it.isGroup) }
+      .filter { wallNow - it.created in 0..ConversationAggregator.DEFAULT_WINDOW_MILLIS }
+      .maxByOrNull { it.created } ?: return null
+    val start = entry.detection.startDateTime() ?: return null
+    if (start.toLocalDate().isBefore(received.toLocalDate())) return null
+    val recent = wallNow - entry.created <= FOLLOW_UP_MILLIS
+    val sameWriter = ChatScope.sameSender(c.packageName, c.sender, entry.packageName, entry.sender)
+    val w = de.juliandigitalproducts.notitocal.analysis.DateParser.parse(text, received)
+
+    // 1. Withdrawn.
+    if (de.juliandigitalproducts.notitocal.analysis.RuleEngine.isCancellation(text) && !w.dateExplicit && (sameWriter || STRONG_CANCEL.containsMatchIn(text))) {
+      if (entry.status != Status.PENDING) return null
+      val reason = listOf(entry.detection.reason, app.getString(R.string.cancelled_in_chat)).filter { it.isNotBlank() }.joinToString(" · ")
+      app.log.update(entry.id, d = entry.detection.copy(reason = reason), status = Status.DISMISSED)
+      runSafely { Notifier.cancel(app, entry.id) }
+      ConversationAggregator.closeThread(c.source, c.packageName, c.sender, c.isGroup, c.postedAt)
+      dropProcessed()
+      return Result(entry.id, entry.detection, Decision.IGNORE, "cancelled in chat")
+    }
+    if (!recent || w.dateExplicit) return null
+
+    // 2. Another time and/or the place.
+    val words = text.split(Regex("""\s+""")).size
+    val cue = CORRECTION_CUE.containsMatchIn(text)
+    val newTime = w.time?.takeIf { !w.vagueTime && w.endTime == null && (cue || sameWriter || entry.detection.allDay || !entry.detection.hasExplicitTime()) }
+    val place = de.juliandigitalproducts.notitocal.analysis.RuleEngine.extractLocation(text, c.sender)
+      ?.takeIf { words <= 10 && (cue || entry.detection.location.isNullOrBlank()) }
+    if (newTime == null && place == null) return null
+    val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
+    val upd = Detection(
+      kind = Kind.EVENT,
+      start = newTime?.let { start.toLocalDate().atTime(it).format(fmt) },
+      location = place,
+    )
+    return patchExisting(entry, upd, c, s, quiet)
+  }
+
+  /**
    * Changes an already captured entry with what a new message says (other day, time, end, place) and passes the
    * change on to every target that already has the entry.
    */
@@ -457,17 +534,22 @@ class Pipeline(private val app: NotiToCalApp) {
       reason = if (s.storeMessageText) app.getString(R.string.update_reason_text, c.text.take(60)) else app.getString(R.string.update_reason),
     )
 
-    app.log.update(existingEntry.id, d = patchedDetection, status = existingEntry.status)
+    // A styled rule entry gets its style's lines ("📍 …", "🕒 …") from the new time and place (Erkennungstest 03.12.2026).
+    val language = app.resources.configuration.locales[0]?.language ?: java.util.Locale.getDefault().language
+    val restyled = patchedDetection.copy(
+      description = StyleTemplates.restyle(existingEntry.detection, patchedDetection, s.eventTemplateId, s.taskTemplateId, language),
+    )
+    app.log.update(existingEntry.id, d = restyled, status = existingEntry.status)
     if (existingEntry.status == Status.ADDED || existingEntry.status == Status.PARTIAL) {
-      syncUpdate(existingEntry, patchedDetection)
+      syncUpdate(existingEntry, restyled)
     }
 
     if (s.notifyOnAdd && !quiet) {
-      Notifier.merged(app, existingEntry.id, patchedDetection)
+      Notifier.merged(app, existingEntry.id, restyled)
     }
 
     dropProcessed()
-    return Result(existingEntry.id, patchedDetection, Decision.AUTO, app.getString(R.string.update_reason))
+    return Result(existingEntry.id, restyled, Decision.AUTO, app.getString(R.string.update_reason))
   }
 
   /**
@@ -657,8 +739,54 @@ class Pipeline(private val app: NotiToCalApp) {
     return (titleSim >= 0.45 && (!generic || sameMonth)) || locSim >= 0.70
   }
 
+  /**
+   * Notes of an entry of the offline rules: who wrote it and through which app, a hint when the time was only guessed
+   * ("heute Abend" → 19:00), then the message (Erkennung 02.12.2026). Only when the message may be kept, never for
+   * texts typed into the app; the sender's name only with "Sender in title" on. An assembled event has its own notes.
+   */
+  private fun withNotesHeader(d: Detection, c: Captured, s: AppSettings, keepText: Boolean): Detection {
+    if (d.kind == Kind.NONE || d.engine != "rules" || d.description.isBlank()) return d
+    if (!(s.storeMessageText || keepText) || c.source == SourceType.MANUAL || isSelfTest(c)) return d
+    val appName = c.appLabel.trim()
+    val person = TitleBuilder.cleanName(c.sender.substringBefore(" @ ")).takeIf { s.senderInTitle && it.isNotBlank() }
+    val from = when {
+      person != null && appName.isNotBlank() -> app.getString(R.string.notes_from, person, appName)
+      appName.isNotBlank() -> app.getString(R.string.notes_from_app, appName)
+      else -> null
+    }
+    val guessed = if (d.kind == Kind.EVENT && d.reason.contains("vague time")) app.getString(R.string.notes_time_guessed) else null
+    if (from == null && guessed == null) return d
+    val header = listOfNotNull(guessed, from).joinToString("\n")
+    return d.copy(description = header + "\n" + d.description, notesHeader = header)
+  }
+
+  /** "Aus dem Chat mit Anna und Tom (5 Nachrichten):" and the messages about the plan, each with its writer. */
+  private fun sessionNotes(st: ConversationAggregator.AggregatedSlotState, withNames: Boolean): String {
+    val lines = st.planMessages.mapNotNull { m ->
+      val text = m.text.trim().takeIf { it.isNotBlank() } ?: return@mapNotNull null
+      val who = ConversationAggregator.personOf(m.sender)?.let { TitleBuilder.cleanName(it) }?.takeIf { withNames && it.isNotBlank() }
+      if (who != null) "$who: $text" else text
+    }
+    if (lines.isEmpty()) return ""
+    val people = st.participants.takeIf { withNames && it.isNotEmpty() }?.let { ps ->
+      st.chatName?.takeIf { ps.size > ConversationAggregator.MAX_NAMED_PEOPLE } ?: ps.joinToString(", ")
+    }
+    val head = if (people != null) app.getString(R.string.notes_chat, people, st.messageCount) else app.getString(R.string.notes_chat_anon, st.messageCount)
+    return head + "\n" + lines.joinToString("\n")
+  }
+
   companion object {
     const val SESSION_ENGINE = "session_aggregator"
+    /** A correction of time or place belongs to a suggestion of the same chat only this soon after it. */
+    private const val FOLLOW_UP_MILLIS = 3 * 60 * 60 * 1000L
+    private val CORRECTION_CUE = Regex(
+      """\b(?:lieber|doch|eher|stattdessen|korrektur|korrigier\w*|erst\s+um|schon\s+um|später|früher|ach\s+nee|rather|instead|actually|make\s+it|correction|лучше|давай|yerine)\b|改成|改到|やっぱり""",
+      RegexOption.IGNORE_CASE,
+    )
+    private val STRONG_CANCEL = Regex(
+      """\b(?:absagen|abgesagt|sagen?\s+\w+\s+ab|fällt\s+\w*\s*aus|faellt\s+aus|entfällt|cancel(?:l?ed|ling)?|called\s+off|отмен\w*|не\s+состоится|iptal)\b|取消|中止|キャンセル""",
+      RegexOption.IGNORE_CASE,
+    )
     private const val PROVISIONAL_DAYS = 45L
     private val GENERIC_TITLES = setOf("treffen", "termin", "meeting", "verabredung", "appointment")
   }

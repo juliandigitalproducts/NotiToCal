@@ -100,9 +100,34 @@ object LocationMemory {
       .map { CandidateCity(city = it.key, postalCode = postcodes[it.key], score = it.value) }
   }
 
+  // Places only the people involved know ("bei mir", "im Büro", "bei Oma"), learned from messages that named both the
+  // phrase and a full address. "home" is kept per sender (Mia's "bei mir" is not Tom's), the others for everyone.
+  private val learnedPlaces = ConcurrentHashMap<String, String>()
+
+  private fun placeKey(alias: String, sender: String): String? {
+    val a = alias.trim().lowercase()
+    if (a.isEmpty()) return null
+    if (a != "home") return "$a|"
+    val who = sender.trim().lowercase()
+    return if (who.isEmpty()) null else "home|$who"
+  }
+
+  /** Remembers that [alias] ("home", "you", "work", "oma" …) means [address]; "home" only together with a [sender]. */
+  fun learnPlace(alias: String, address: String, sender: String = "") {
+    val key = placeKey(alias, sender) ?: return
+    val clean = address.trim()
+    if (clean.length < 3) return
+    learnedPlaces[key] = clean
+    if (learnedPlaces.size > 200) learnedPlaces.keys.firstOrNull()?.let { learnedPlaces.remove(it) }
+  }
+
+  /** The learned address for [alias] (for "home": of this [sender]), or null – never a guess. */
+  fun recallPlace(alias: String, sender: String = ""): String? = placeKey(alias, sender)?.let { learnedPlaces[it] }
+
   @Synchronized
   fun clear() {
     chatMemory.clear()
     globalMemory.clear()
+    learnedPlaces.clear()
   }
 }

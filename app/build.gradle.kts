@@ -184,7 +184,7 @@ android {
   androidResources {
     generateLocaleConfig = true
     // Only the app's own languages (libraries ship dozens more that would show up in the per-app language picker).
-    localeFilters += listOf("en", "de", "fr", "es", "it", "pt", "pl")
+    localeFilters += listOf("en", "de", "fr", "es", "it", "pt", "pl", "ja", "zh-rCN", "ru", "tr")
   }
   // One APK per release ABI. App bundles ignore these splits (the Play Store splits by itself).
   // AGP fails in :app:buildReleasePreBundle ("Multiple shrunk-resources files found", issuetracker 402800800) when ABI

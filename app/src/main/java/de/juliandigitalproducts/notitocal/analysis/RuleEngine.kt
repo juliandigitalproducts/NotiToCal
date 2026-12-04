@@ -6,6 +6,7 @@ package de.juliandigitalproducts.notitocal.analysis
 import de.juliandigitalproducts.notitocal.model.Detection
 import de.juliandigitalproducts.notitocal.model.Kind
 import de.juliandigitalproducts.notitocal.model.Why
+import de.juliandigitalproducts.notitocal.places.PlaceText
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -126,7 +127,7 @@ object RuleEngine {
 
   /** A cancellation is written ([CANCEL], or [CANCEL_SOFT] without a confirmation hint before it). */
   internal fun isCancellation(text: String): Boolean {
-    if (CANCEL.containsMatchIn(text)) return true
+    if (CANCEL.containsMatchIn(text) || Lexicon.cancelled(text)) return true
     return CANCEL_SOFT.findAll(text).any { m ->
       val before = text.substring(0, m.range.first)
       val sentence = before.substring(before.lastIndexOfAny(charArrayOf('.', '!', '?', '\n')) + 1)
@@ -154,6 +155,17 @@ object RuleEngine {
   )
   private val TRACKING_WORDS = setOf("sendungsverfolgung", "tracking number")
 
+  private val HANDED_OVER = rx("""\b(?:zugestellt|geliefert|abgegeben|hinterlegt|delivered|left\s+with)\b""")
+
+  /**
+   * A parcel status about the past ("Ihr Paket wurde heute zugestellt", "Paket heute abgegeben bei Nachbar"): never an
+   * appointment, even with "heute" in it (Zustellfenster-Entscheidung 03.12.2026). A task in it ("bitte abholen")
+   * stays possible.
+   */
+  internal fun isDeliveredStatus(text: String): Boolean =
+    DELIVERY_ITEM.containsMatchIn(text) &&
+      (DELIVERED_ALREADY.containsMatchIn(text) || (HANDED_OVER.containsMatchIn(text) && !DELIVERY_ANNOUNCED.containsMatchIn(text)))
+
   /** A notice that announces when a parcel comes: a delivery word, a future day or time, and not delivered already. */
   internal fun isDeliveryAnnouncement(text: String, w: ParsedWhen): Boolean =
     (w.dateExplicit || w.time != null) && DELIVERY_ITEM.containsMatchIn(text) && DELIVERY_ANNOUNCED.containsMatchIn(text) &&
@@ -171,7 +183,16 @@ object RuleEngine {
   /** "Raum A", "Room B", "Raum 3.14": after a room word a single letter or a dotted number belongs to the place. */
   private const val ROOM_SUFFIX =
     """(?<=\b(?:Raum|Räume|Room|Zimmer|Saal|Halle|Hall|Salle|Sala|Stanza|Sali|Pokój|Gebäude|Building|Haus|Etage|Floor|Gate|Gleis|Track))\s+(?:[A-ZÄÖÜ](?![\w'’\-])|\d+(?:\.\d+)+[a-z]?)"""
-  private val LOCATION_PREFIX = rx("""(?:(?<!\S)@|\b(?:am|im|in der|in|bei|beim|an der|an dem|an|at|chez|au|à la|en el|en la|en|nel|nella|al|presso|no|na|em|w|we))\s+((?:[A-ZÄÖÜÉÈÀÁÍÓÚ][\w'’\-]+)(?:$ROOM_SUFFIX|\s+(?:[A-ZÄÖÜÉÈÀÁÍÓÚ][\w'’\-]+|\d+[a-z]?)){0,3})""", ignoreCase = false)
+  /** "St. Pauli", "St.-Marien-Kirche", "Bhf. Altona", "Hbf. Gleis 5": the abbreviation's dot belongs to the place. */
+  private const val PLACE_ABBR = """(?:St|Hbf|Bhf|Bf)\.(?:-\p{Lu}[\w'’\-]*)?(?=[\s,]|-|$)"""
+  private val LOCATION_PREFIX = rx("""(?:(?<!\S)@|\b(?:am|im|in der|in|bei|beim|an der|an dem|an|at|chez|au|à la|en el|en la|en|nel|nella|al|presso|no|na|em|w|we))\s+((?:$PLACE_ABBR|[A-ZÄÖÜÉÈÀÁÍÓÚ][\w'’\-]+)(?:$ROOM_SUFFIX|\s+(?:$PLACE_ABBR|[A-ZÄÖÜÉÈÀÁÍÓÚ][\w'’\-]+|\d+[a-z]?)){0,3})""", ignoreCase = false)
+  /**
+   * Without a colon (Erkennungstest 03.12.2026): "treffpunkt Bhf. Ost", "Treffpunkt ist am Haupteingang", "meeting point
+   * Gate B" – only when a capitalised place follows, so "Treffpunkt noch offen" is none.
+   */
+  private val MEETING_POINT = rx("""(?:^|[\s,(])(?i:treffpunkt|meeting\s+point|meetingpoint)\s+(?:(?i:ist|is)\s+)?(?:(?i:am|an\s+der|beim|vor\s+dem|vorm|at|at\s+the)\s+)?([A-ZÄÖÜ][^\n\r;!?,]*)""", ignoreCase = false)
+  /** Chinese "在星巴克见面" (meet at Starbucks): the place between 在 and the verb of meeting. */
+  private val ZH_AT_PLACE = rx("""在([\p{IsHan}A-Za-z0-9]{2,12}?)(?:门口|附近)?(?:见面|碰头|集合|吃饭|聚餐|开会|等你|等)""")
   private val LABELLED_LOCATION = rx("""(?i)\b(?:Ort|Location|Treffpunkt|Adresse|Address|Wo|Place|Lieu|Ubicación|Posizione|Lokalizacja)\s*[:=]\s*([^\n\r;!]+)""")
   private val CRYPTIC_GLUE_CHARS = "%&$#*~^=_+|\\<>{}@"
   private val CRYPTIC_GLUED_TOKEN = Regex("""[\p{L}\d]+(?:[%&$#*~^=_+|\\<>{}]+[\p{L}\d]+)+""")
@@ -179,7 +200,6 @@ object RuleEngine {
     "am", "an", "auf", "bei", "beim", "bis", "das", "dem", "den", "der", "die", "ein", "eine", "einem", "einen", "einer",
     "für", "im", "in", "ins", "mit", "nach", "um", "und", "von", "vor", "zu", "zum", "zur", "at", "in", "on", "to", "with", "for", "the", "a", "an",
   )
-  private val STREET_ADDRESS = rx("""\b((?:(?:[A-ZÄÖÜ][a-zäöüß\-]+|an\s+der|in\s+der|auf\s+der|am)\s+){0,3}[A-ZÄÖÜa-zäöüß\-]+(?:straße|strasse|str\.|weg|platz|allee|gasse|ring|chaussee|damm|ufer|pfad|zeile|street|st\.|road|rd\.|avenue|ave\.|lane|ln\.|drive|dr\.|boulevard|blvd\.|rue|via|calle|ulica|ul\.)\s+\d+[a-zA-Z]?(?:,\s*\d{4,5}\s+[A-ZÄÖÜ][a-zäöüß]+)?)\b""")
   private val GREETING_RECIPIENT = Regex(
     """(?:^|\n)\s*(?:hallo|hi|hey|servus|moin|guten\s+(?:morgen|tag|abend)|liebe[rns]?|dear|hello|bonjour|salut|hola|ciao)\s+(?:liebe[rns]?\s+|meine?\s+liebe[rns]?\s+)?([A-ZÄÖÜ][\p{L}\-]+)(?:\s+(?:und|&)\s+([A-ZÄÖÜ][\p{L}\-]+))?""",
     RegexOption.IGNORE_CASE,
@@ -192,7 +212,7 @@ object RuleEngine {
     """\b(?:bei\s+(?:dir|euch)\s+zu\s*hause|zu\s+(?:dir|euch)\s+nach\s+hause|wir\s+kommen\s+zu\s+(?:dir|euch)|komme\s+zu\s+(?:dir|euch)|treffen\s+(?:wir\s+)?uns\s+bei\s+(?:dir|euch)|at\s+your\s+(?:place|house|home)|chez\s+(?:toi|vous))\b""",
   )
   private val AT_SENDER_INVITE = rx(
-    """\b(?:bei\s+uns|zu\s+uns|bei\s+mir|zu\s+mir|laden\s+(?:euch|dich|sie)\s+(?:gerne\s+|herzlich\s+)?ein|möchten\s+(?:euch|dich|sie)\s+(?:gerne\s+|herzlich\s+)?einladen|kommst\s+du\s+zu\s+uns|kommt\s+ihr\s+zu\s+uns|at\s+(?:our|my)\s+(?:place|house|home)|chez\s+(?:nous|moi))\b""",
+    """\b(?:bei\s+(?:uns|mir)${PlaceText.NOT_PLACE_AFTER}|zu\s+uns|zu\s+mir|laden\s+(?:euch|dich|sie)\s+(?:gerne\s+|herzlich\s+)?ein|möchten\s+(?:euch|dich|sie)\s+(?:gerne\s+|herzlich\s+)?einladen|kommst\s+du\s+zu\s+uns|kommt\s+ihr\s+zu\s+uns|at\s+(?:our|my)\s+(?:place|house|home)|chez\s+(?:nous|moi))\b""",
   )
   private val SYSTEM_DEBUG_MARKERS = listOf(
     "automatisch eingetragen",
@@ -368,12 +388,16 @@ object RuleEngine {
     val greeted = extractGreetedNames(clean)
     val atRecipient = isExplicitlyAtRecipient(clean)
     fun validLoc(candidate: String): String? {
-      val trimmed = candidate.trim().removeSuffix(".")
-      if (trimmed.isBlank()) return null
+      // "Lisbon Dec 14" → "Lisbon"; "Thu Dec 10" (after "@") is a date, no place.
+      // The dot of "12 Oak St." / "Goethestr." stays, a full stop goes.
+      val trimmed = candidate.trim().let { if (PlaceText.endsWithAbbreviation(it)) it else it.removeSuffix(".") }.replace(LOC_TRAILING_DATE, "").trim()
+      if (trimmed.isBlank() || LOC_LEADING_WEEKDAY.containsMatchIn(trimmed)) return null
       val low = trimmed.lowercase()
       if (low == "julian" || low == "julian daniels") return null
       // "bei Dr. Weber": the title of a person is no place.
       if (low.trimEnd('.') in setOf("dr", "prof", "hr", "fr", "herr", "frau", "mr", "mrs", "ms")) return null
+      // "per Zoom", "in Teams", a meeting link, "im Stress": no physical place.
+      if (PlaceText.isOnlinePlace(trimmed) || PlaceText.isNonMapLink(trimmed) || PlaceText.notAPlace(trimmed)) return null
       if (!atRecipient && greeted.any { g -> low == g || low.startsWith("$g ") || low.endsWith(" $g") }) return null
       return trimmed
     }
@@ -383,13 +407,27 @@ object RuleEngine {
       val value = if (keep.isEmpty()) labelled else keep.joinToString(",")
       validLoc(value)?.let { v -> return v }
     }
-    STREET_ADDRESS.find(clean)?.groupValues?.get(1)?.let { validLoc(it)?.let { v -> return v } }
-    LOCATION_PREFIX.findAll(clean).forEach { m ->
-      val loc = m.groupValues[1].trim().removeSuffix(".")
-      val l = loc.lowercase()
-      if (l.split(' ').none { DateWords.isDateWord(it) }) {
-        validLoc(loc)?.let { return it }
+    MEETING_POINT.find(clean)?.groupValues?.get(1)?.let { mp ->
+      val loc = mp.trim().split(' ').takeWhile { !DateWords.isDateWord(it) }.joinToString(" ")
+      validLoc(loc)?.let { return it }
+    }
+    PlaceText.address(clean)?.let { addr ->
+      validLoc(addr)?.let { v ->
+        // "im Café Lotte, Hauptstr. 3": the venue in front of the address belongs to it.
+        val venue = rx("""(?:\b(?:im|in\s+der|ins|beim|bei|at|at\s+the)\s+)([A-ZÄÖÜ][\p{L}'’\-]+(?:\s+[A-ZÄÖÜ][\p{L}'’\-]+){0,3}),\s*""" + Regex.escape(addr), ignoreCase = false)
+          .find(clean)?.groupValues?.get(1)?.takeIf { !DateWords.isDateWord(it) && validLoc(it) != null }
+        return if (venue != null) "$venue, $v" else v
       }
+    }
+    RU_AT_PLACE.find(clean)?.let { m -> validLoc("${m.groupValues[1]} ${m.groupValues[2]}")?.let { return it } }
+    ZH_AT_PLACE.find(clean)?.groupValues?.get(1)?.let { zh ->
+      // "在明天下午见面" is a time, no place.
+      if (!DateParser.parse(zh, LocalDateTime.of(2000, 1, 1, 0, 0)).hasAnything) validLoc(zh)?.let { return it }
+    }
+    LOCATION_PREFIX.findAll(clean).forEach { m ->
+      // "beim Italiener Freitag 19 Uhr" → "Italiener": the place ends before the first date word.
+      val loc = m.groupValues[1].trim().split(' ').takeWhile { !DateWords.isDateWord(it) }.joinToString(" ")
+      if (loc.isNotBlank()) validLoc(loc)?.let { return it }
     }
     MAP_URL.find(clean)?.value?.trim()?.removeSuffix(".")?.let { return it }
     if (AT_SENDER_INVITE.containsMatchIn(clean)) {
@@ -464,6 +502,29 @@ object RuleEngine {
     )
   }
 
+  /** A month abbreviation with a day at the end of a place ("Lisbon Dec 14"): the date, cut off. */
+  private val LOC_TRAILING_DATE = Regex("""\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}\b.*$""")
+  /** A place starting with a weekday abbreviation ("Thu Dec 10") is a date. */
+  private val LOC_LEADING_WEEKDAY = Regex("""^(?:Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|Sat|Sun)\b\.?(?:\s|$)""")
+
+  /** Highest confidence of an event whose time is only a hint ("abends", "tonight"): below the automatic threshold. */
+  const val VAGUE_TIME_MAX = 0.8
+
+  /**
+   * An appointment that is still to be set, by someone else or later: "sie stellt einen Termin ein", "der Termin wird
+   * noch bekanntgegeben", "ich melde mich wegen eines Termins", "wir sollten einen Termin ausmachen", "I'll send you an
+   * invite", "let's find a time".
+   */
+  private val UNSCHEDULED = rx(
+    """\b(?:stellt|stellen|stelle|stellst)\s+(?:\p{L}+\s+){0,3}termin\w*\s+ein\b""" +
+      """|\btermin\w*\s+(?:wird|kommt)\s+(?:noch\s+)?(?:\p{L}+\s+){0,2}(?:ausgemacht|vereinbart|festgelegt|bekanntgegeben|bekannt\s+gegeben|mitgeteilt|nachgereicht)""" +
+      """|\b(?:melde|meldet|melden|meldest)\s+(?:mich|sich|uns|dich)\s+(?:\p{L}+\s+){0,4}(?:wegen|für|zwecks)\s+(?:\p{L}+\s+){0,2}termin""" +
+      """|\b(?:einen|nen|'nen)\s+termin\s+(?:ausmachen|machen|vereinbaren|finden|suchen|geben|einstellen)\b""" +
+      """|\b(?:schickt|schicke|schicken|schickst|sendet|sende|senden)\s+(?:\p{L}+\s+){0,3}(?:termin(?:vorschlag|vorschläge)?|terminvorschläge|einladung)\b""" +
+      """|\b(?:will|'ll|’ll)\s+(?:send|set\s+up|schedule)\s+(?:you\s+|us\s+)?(?:an?\s+)?(?:invite|invitation|meeting|appointment|time|date)\b""" +
+      """|\b(?:let'?s|we\s+should|need\s+to)\s+(?:find|schedule|set\s+up|pick)\s+(?:a\s+)?(?:time|date|meeting|appointment)\b""",
+  )
+
   /** Extra weight of an announced delivery day / window (pre-filter and event score). */
   private const val DELIVERY_WEIGHT = 0.3
 
@@ -519,7 +580,24 @@ object RuleEngine {
     "rechnung", "frist", "aufgabe", "ausflug", "prüfung", "klausur", "versammlung", "urlaub",
   )
 
+  private val cjkWords: Set<String> by lazy { (EVENT_WORDS.keys + TASK_WORDS.keys).filter { DateParser.hasCjk(it) }.toSet() }
+
+  /**
+   * The most specific occasion word of [text] from the vocabulary ("Probe", "Weihnachtsmarkt", "Brunch", "忘年会"), for
+   * titles of events assembled from a chat when no general activity fits; null without one.
+   */
+  internal fun topicWord(text: String): String? {
+    val t = text.lowercase()
+    val hit = Lexicon.EVENT.filter { (w, weight) -> weight >= 0.3 && !w.contains(' ') && containsWord(t, w) }.keys.maxByOrNull { it.length } ?: return null
+    return hit.replaceFirstChar { it.uppercase() }
+  }
+
+  /** "в кафе Пушкин", "в ресторане «Волга»": a venue word and its name. */
+  private val RU_AT_PLACE = rx("""(?<![\p{L}])(?:в|во|у)\s+(кафе|ресторане|баре|пабе|клубе|кинотеатре|театре|парке|центре|отеле|гостинице)\s+[«"]?([А-ЯЁA-Z][\p{L}\-]+(?:\s+[А-ЯЁA-Z][\p{L}\-]+)?)[»"]?""", ignoreCase = false)
+
   private fun containsWord(haystack: String, word: String): Boolean {
+    // Chinese and Japanese have no spaces between words: there a word is found as it is written.
+    if (word in cjkWords) return haystack.contains(word)
     var idx = haystack.indexOf(word)
     while (idx >= 0) {
       val before = haystack.getOrNull(idx - 1) ?: ' '
@@ -603,8 +681,21 @@ object RuleEngine {
     if (strongEventNoun && !strongAction && w.time != null) taskScore -= 0.15
     if (strongEventNoun && w.time != null && !w.deadline) taskScore -= 0.1
 
+    // "sie stellt dann einen Termin ein", "I'll send you an invite": an appointment someone still has to set has no
+    // time yet – no entry, unless the message writes a clock time anyway.
+    if (UNSCHEDULED.containsMatchIn(clean) && (w.time == null || w.vagueTime)) eventScore = minOf(eventScore, 0.25)
+    if (!delivery && isDeliveredStatus(clean)) eventScore = minOf(eventScore, 0.2)
+    // "Wir müssen das Essen auf Sonntag 19 Uhr verschieben": a moved appointment with its new day and time is an event,
+    // the "müssen" of the sentence is no to-do (Erkennungstest 03.12.2026).
+    if (DateParser.isReschedule(clean) && w.dateExplicit && w.time != null && !s.cancelled) {
+      eventScore += 0.2
+      taskScore -= 0.25
+    }
+
     eventScore = eventScore.coerceIn(0.0, 0.97)
     taskScore = taskScore.coerceIn(0.0, 0.95)
+    // "heute Abend" is read as 19:00: a guessed time is never sure enough to be added without asking.
+    if (w.time != null && w.vagueTime) eventScore = minOf(eventScore, VAGUE_TIME_MAX)
 
     val kind = when {
       eventScore < 0.3 && taskScore < 0.3 -> Kind.NONE
@@ -632,7 +723,7 @@ object RuleEngine {
       return Detection(Kind.NONE, confidence = 1.0 - maxOf(eventScore, taskScore), reason = "no strong signal", engine = "rules")
     }
 
-    val built = buildTitle(clean, w, kind, sender).ifBlank { loc ?: cleanCrypticTitle(clean.take(60)) }
+    val built = buildTitle(clean, w, kind, sender, loc).ifBlank { loc ?: cleanCrypticTitle(clean.take(60)) }
     // "Zugestellt" alone says nothing: a delivery title names the parcel.
     val title = if (delivery && kind == Kind.EVENT && !DELIVERY_ITEM.containsMatchIn(built)) Wording.delivery(TextLang.of(clean)) else built
     val location = loc
@@ -716,7 +807,7 @@ object RuleEngine {
     return out
   }
 
-  private fun buildTitle(text: String, w: ParsedWhen, kind: Kind, sender: String): String {
+  private fun buildTitle(text: String, w: ParsedWhen, kind: Kind, sender: String, location: String? = null): String {
     if (kind == Kind.EVENT) {
       BIRTHDAY_EN.find(text)?.takeIf { BIRTHDAY_REGEX.find(text) == null }?.let { m ->
         val person = m.groupValues[1].ifBlank { m.groupValues[2] }
@@ -732,8 +823,9 @@ object RuleEngine {
     }
     // "Treffen wir uns … beim Italiener?" / "Shall we meet … at the Italian place?" → "Treffen beim Italiener".
     if (kind == Kind.EVENT) venueMeetingTitle(text)?.let { t ->
-      val who = extractSenderName(text, sender).orEmpty()
-      return if (who.isNotBlank()) "$t ($who)" else t
+      // The venue stays at the end: "Treffen mit Alex beim Italiener".
+      val venue = t.removePrefix("Treffen ").removePrefix("Meet ").takeIf { it != t }
+      return withSender(TextLang.of(text), t, extractSenderName(text, sender).orEmpty(), venue)
     }
     // Take the sentence that carries the signal, strip greetings, request phrases and date words.
     val sentences = text.split(SENTENCE_SPLIT).map { it.trim() }.filter { it.isNotEmpty() }
@@ -773,11 +865,33 @@ object RuleEngine {
       .replace(rx("""\s+(?:is\s+|are\s+|ist\s+|wurde\s+)?(?:confirmed|bestätigt)(?:\s+for)?\s*$"""), "")
       .trim(' ', ',', '.', '!', '?', ':', ';', '-')
     t = cleanCrypticTitle(t)
+    val effectiveSender = extractSenderName(text, sender).orEmpty()
+    if (kind == Kind.EVENT) return eventTitle(text, t, effectiveSender, location)
     if (t.isBlank()) t = cleanCrypticTitle(text.take(60))
     t = t.replaceFirstChar { it.uppercase() }
     if (t.length > 70) t = t.take(67).trimEnd() + "…"
-    val effectiveSender = extractSenderName(text, sender).orEmpty()
-    return if (kind == Kind.EVENT && effectiveSender.isNotBlank() && !t.contains(effectiveSender, ignoreCase = true)) "$t ($effectiveSender)" else t
+    return t
+  }
+
+  /**
+   * Event title from parts ([TitleBuilder]): the sentence piece when it reads like a title, otherwise the occasion the
+   * message names (or "Treffen" / "Termin"); then the sender's first name and the place as written –
+   * "Essen mit Tom im Restaurant".
+   */
+  private fun eventTitle(text: String, piece: String, sender: String, location: String?): String {
+    val lang = TextLang.of(text)
+    val tidy = TitleBuilder.tidy(piece)
+    val what = if (TitleBuilder.isTitleLike(tidy)) tidy else TitleBuilder.activity(text, lang) ?: TitleBuilder.generic(text, lang)
+    return withSender(lang, what.replaceFirstChar { it.uppercase() }, sender, TitleBuilder.placePhrase(text, location, lang))
+  }
+
+  /** "<what> mit <first name> <place>"; a sender that is no person (a practice, a shop) stays in brackets. */
+  private fun withSender(lang: TextLang, what: String, sender: String, place: String?): String {
+    val person = TitleBuilder.firstName(sender)
+    var title = TitleBuilder.compose(what, person, place, lang)
+    val name = TitleBuilder.cleanName(sender)
+    if (person == null && name.isNotBlank() && !title.contains(name, ignoreCase = true)) title = "$title ($name)"
+    return if (title.length > 70) title.take(67).trimEnd() + "…" else title
   }
 }
 

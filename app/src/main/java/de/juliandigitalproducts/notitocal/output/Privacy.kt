@@ -7,6 +7,7 @@ import de.juliandigitalproducts.notitocal.analysis.RuleEngine
 import de.juliandigitalproducts.notitocal.analysis.StyleTemplates
 import de.juliandigitalproducts.notitocal.analysis.TextLang
 import de.juliandigitalproducts.notitocal.analysis.TextNormalizer
+import de.juliandigitalproducts.notitocal.analysis.TitleBuilder
 import de.juliandigitalproducts.notitocal.data.AppSettings
 import de.juliandigitalproducts.notitocal.model.Detection
 import de.juliandigitalproducts.notitocal.model.Kind
@@ -27,9 +28,9 @@ object Privacy {
    * without the chat part ("Anna @ Familie" → "Anna"), and of a full name also the first name ("Abendessen mit Anna").
    */
   fun senderNames(d: Detection, sender: String): List<String> {
-    val full = listOfNotNull(d.senderName, sender.substringBefore(" @ "))
-      .map { it.trim().trim(',', '.', '!', ':') }
-      .filter { it.length >= 2 }
+    val raw = listOfNotNull(d.senderName, sender.substringBefore(" @ ")).map { it.trim().trim(',', '.', '!', ':') }
+    // Titles carry the name without emoji ("Treffen mit Vera" for "Vera❤️").
+    val full = (raw + raw.map { TitleBuilder.cleanName(it) }).filter { it.length >= 2 }
     val first = full.mapNotNull { n -> n.split(Regex("""\s+""")).takeIf { it.size > 1 }?.first()?.takeIf { it.length >= 3 } }
     return (full + first).distinctBy { it.lowercase() }.sortedByDescending { it.length }
   }
@@ -166,7 +167,14 @@ object Privacy {
 
   /** What webhook and own server may get: with the switch off neither the message nor the sender. */
   fun shareable(d: Detection, src: SourceInfo, withSource: Boolean): Detection =
-    if (withSource) d else withoutSender(d.copy(description = descriptionWithoutMessage(d, src.text)), senderNames(d, src.sender))
+    if (withSource) d else withoutSender(d.copy(description = withoutNotesHeader(descriptionWithoutMessage(d, src.text), d), notesHeader = null), senderNames(d, src.sender))
+
+  /** [description] without the lines the app put above the message (sender, app, "time estimated"). */
+  fun withoutNotesHeader(description: String, d: Detection): String {
+    val header = d.notesHeader?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet().orEmpty()
+    if (header.isEmpty()) return description
+    return description.lines().filterNot { line -> header.any { h -> line.trim() == h || line.trim().endsWith(h) } }.joinToString("\n").trim()
+  }
 
   /** Title / place for a model request: without the sender name unless "Send sender names to the AI" is on. */
   fun forAi(d: Detection, sender: String, s: AppSettings): Detection =

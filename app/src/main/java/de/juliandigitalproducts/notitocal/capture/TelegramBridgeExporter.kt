@@ -30,7 +30,7 @@ data class BridgeScriptLanguage(
 
 /**
  * Handles exporting, downloading and sharing the Telethon Python bridge script
- * (notitocal_telegram_bridge.py) for Termux and local PC execution across 7 languages.
+ * (notitocal_telegram_bridge.py) for Termux and local PC execution in every language the app ships.
  */
 object TelegramBridgeExporter {
 
@@ -42,8 +42,12 @@ object TelegramBridgeExporter {
     BridgeScriptLanguage("es", "Español", "bridge_scripts/notitocal_telegram_bridge_es.py"),
     BridgeScriptLanguage("fr", "Français", "bridge_scripts/notitocal_telegram_bridge_fr.py"),
     BridgeScriptLanguage("it", "Italiano", "bridge_scripts/notitocal_telegram_bridge_it.py"),
+    BridgeScriptLanguage("ja", "日本語", "bridge_scripts/notitocal_telegram_bridge_ja.py"),
     BridgeScriptLanguage("pl", "Polski", "bridge_scripts/notitocal_telegram_bridge_pl.py"),
     BridgeScriptLanguage("pt", "Português", "bridge_scripts/notitocal_telegram_bridge_pt.py"),
+    BridgeScriptLanguage("ru", "Русский", "bridge_scripts/notitocal_telegram_bridge_ru.py"),
+    BridgeScriptLanguage("tr", "Türkçe", "bridge_scripts/notitocal_telegram_bridge_tr.py"),
+    BridgeScriptLanguage("zh", "中文（简体）", "bridge_scripts/notitocal_telegram_bridge_zh.py"),
   )
 
   /**

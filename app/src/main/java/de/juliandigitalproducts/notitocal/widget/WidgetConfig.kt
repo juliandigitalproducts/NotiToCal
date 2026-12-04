@@ -61,10 +61,58 @@ data class WidgetConfig(
   }
 }
 
+/** The settings of one placed widget in a backup; [kind] is a [WidgetKind] name. */
+@Serializable
+data class WidgetBackup(val kind: String, val config: WidgetConfig)
+
 /** One stored [WidgetConfig] per widget id. */
 object WidgetConfigStore {
   private const val PREFS = "widget_config"
+  /** Widget settings from a backup that wait for a widget of the same kind to be placed (ids differ per device). */
+  private const val RESTORED = "restored_from_backup"
   private fun key(id: Int) = "widget_$id"
+  private val BACKUPS = kotlinx.serialization.builtins.ListSerializer(WidgetBackup.serializer())
+
+  private val PROVIDERS = listOf(
+    VoiceMemosWidgetProvider::class.java, UnfilteredVoiceMemosWidgetProvider::class.java, QuickCameraWidgetProvider::class.java,
+  )
+
+  fun has(context: Context, id: Int) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(key(id))
+
+  /** The settings of every widget placed now, for a backup. */
+  fun exportAll(context: Context): List<WidgetBackup> {
+    val manager = android.appwidget.AppWidgetManager.getInstance(context) ?: return emptyList()
+    return PROVIDERS.flatMap { provider ->
+      val ids = runSafely { manager.getAppWidgetIds(android.content.ComponentName(context, provider)) }.getOrNull() ?: IntArray(0)
+      ids.map { WidgetBackup(WidgetKind.of(provider.name).name, load(context, it)) }
+    }
+  }
+
+  /** Keeps the widget settings of a backup until widgets are placed again ([restoredFor]). */
+  fun restore(context: Context, widgets: List<WidgetBackup>) {
+    if (widgets.isEmpty()) return
+    val valid = widgets.filter { w -> WidgetKind.entries.any { it.name == w.kind } }.map { it.copy(config = it.config.sanitized()) }.take(50)
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(RESTORED, AppJson.encodeToString(BACKUPS, valid)) }
+  }
+
+  private fun restoredList(context: Context): List<WidgetBackup> {
+    val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(RESTORED, null) ?: return emptyList()
+    return runSafely { AppJson.decodeFromString(BACKUPS, raw) }.getOrDefault(emptyList())
+  }
+
+  /** The next restored settings for a newly placed widget of [kind], or null. */
+  fun restoredFor(context: Context, kind: WidgetKind): WidgetConfig? = restoredList(context).firstOrNull { it.kind == kind.name }?.config
+
+  /** Uses up the restored settings [restoredFor] returned, so the next widget gets the next one. */
+  fun consumeRestored(context: Context, kind: WidgetKind) {
+    val list = restoredList(context).toMutableList()
+    val index = list.indexOfFirst { it.kind == kind.name }
+    if (index < 0) return
+    list.removeAt(index)
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+      if (list.isEmpty()) remove(RESTORED) else putString(RESTORED, AppJson.encodeToString(BACKUPS, list))
+    }
+  }
 
   fun load(context: Context, id: Int): WidgetConfig {
     val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(key(id), null) ?: return WidgetConfig()

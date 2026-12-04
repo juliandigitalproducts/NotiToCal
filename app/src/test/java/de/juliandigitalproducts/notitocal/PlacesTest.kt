@@ -134,10 +134,10 @@ class PlacesTest {
   @Test fun meetingAtAKindOfPlaceIsTheTitle() {
     val now = LocalDateTime.of(2026, 11, 11, 15, 0)
     val de = RuleEngine.analyze("Hi! Treffen wir uns am 12. um 19 Uhr beim Italiener in der Hauptstraße?", "Alex", now)
-    assertEquals("Treffen beim Italiener (Alex)", de.title)
+    assertEquals("Treffen mit Alex beim Italiener", de.title)
     assertEquals("2026-11-12T19:00", de.start)
     val en = RuleEngine.analyze("Hi! Shall we meet on the 12th at 7 pm at the Italian place on Main Street?", "Alex", now)
-    assertEquals("Meet at the Italian (Alex)", en.title)
+    assertEquals("Meet with Alex at the Italian", en.title)
   }
 
   @Test fun locationHistoryTravelsOnlyEncryptedInABackup() {
@@ -148,7 +148,7 @@ class PlacesTest {
     )
     assertTrue(de.juliandigitalproducts.notitocal.ui.BackupRestore.needsPassword(backup))
     assertNull(de.juliandigitalproducts.notitocal.ui.BackupRestore.decrypt(backup, "falsch123"))
-    val json = de.juliandigitalproducts.notitocal.ui.BackupRestore.decrypt(backup, "geheim123")!!.second!!
+    val json = de.juliandigitalproducts.notitocal.ui.BackupRestore.decrypt(backup, "geheim123")!!.places!!
     store.clear()
     store.importAll(PlaceStore.decode(json))
     val restored = store.candidates(VenueKind.ITALIAN, null).single()

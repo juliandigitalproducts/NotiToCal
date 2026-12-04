@@ -473,7 +473,7 @@ object SecretKeys {
 @Serializable
 data class SettingsBackup(
   val app: String = "NotiToCal",
-  val backupVersion: Int = 3,
+  val backupVersion: Int = BackupMigration.CURRENT_VERSION,
   val exportedAt: Long = System.currentTimeMillis(),
   val settings: AppSettings,
   /** Saved credentials & API keys when exported without a separate encryption password. */
@@ -486,7 +486,24 @@ data class SettingsBackup(
   val mergeHistory: List<de.juliandigitalproducts.notitocal.output.DuplicateMatcher.MergeHistoryRecord> = emptyList(),
   /** The location history ([de.juliandigitalproducts.notitocal.places.PlaceStore]), only ever encrypted. */
   val placesEncrypted: EncryptedSecrets? = null,
+  /**
+   * The message history ([HistoryBackup]), the source of the statistics and the overview; only ever encrypted.
+   * Since backup version 4; older backups never contained it.
+   */
+  val historyEncrypted: EncryptedSecrets? = null,
+  /**
+   * Salt and rounds of the key that encrypts the screenshot files of a ZIP backup ([BackupArchive]); null when the
+   * backup carries no screenshots. Since backup version 4.
+   */
+  val mediaKey: MediaKeyInfo? = null,
+  /** Settings of the placed home screen widgets, offered again when a widget of the same kind is placed. Since version 4. */
+  val widgets: List<de.juliandigitalproducts.notitocal.widget.WidgetBackup> = emptyList(),
+  /** File names of the on-device models inside a ZIP backup, so the import can offer them without reading the archive. */
+  val models: List<String> = emptyList(),
 )
+
+@Serializable
+data class MediaKeyInfo(val salt: String, val iterations: Int = BackupCrypto.ITERATIONS)
 
 @Serializable
 data class EncryptedSecrets(val salt: String, val iv: String, val data: String, val iterations: Int = BackupCrypto.ITERATIONS)
@@ -518,6 +535,34 @@ object BackupCrypto {
     cipher.init(javax.crypto.Cipher.DECRYPT_MODE, key(password, b64.decode(e.salt), e.iterations), javax.crypto.spec.GCMParameterSpec(128, b64.decode(e.iv)))
     val plain = String(cipher.doFinal(b64.decode(e.data)), Charsets.UTF_8)
     return AppJson.decodeFromString(STRING_MAP, plain)
+  }
+
+  /** A new key for the files of a ZIP backup, derived once from the password (PBKDF2 is slow on purpose). */
+  fun newMediaKey(password: String): Pair<MediaKeyInfo, javax.crypto.SecretKey> {
+    val salt = ByteArray(16).also(java.security.SecureRandom()::nextBytes)
+    return MediaKeyInfo(java.util.Base64.getEncoder().encodeToString(salt)) to key(password, salt, ITERATIONS)
+  }
+
+  /** The key of [info] for [password]; a wrong password shows only when a file does not decrypt. */
+  fun mediaKey(info: MediaKeyInfo, password: String): javax.crypto.SecretKey {
+    require(info.iterations in ITERATION_RANGE) { "unsupported iteration count" }
+    return key(password, java.util.Base64.getDecoder().decode(info.salt), info.iterations)
+  }
+
+  /** AES-256-GCM of one file: 12 bytes IV, then cipher text and tag. */
+  fun encryptBytes(key: javax.crypto.SecretKey, plain: ByteArray): ByteArray {
+    val iv = ByteArray(12).also(java.security.SecureRandom()::nextBytes)
+    val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+    cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, key, javax.crypto.spec.GCMParameterSpec(128, iv))
+    return iv + cipher.doFinal(plain)
+  }
+
+  /** Throws for a wrong key or a modified file. */
+  fun decryptBytes(key: javax.crypto.SecretKey, data: ByteArray): ByteArray {
+    require(data.size > 12 + 16) { "too short" }
+    val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+    cipher.init(javax.crypto.Cipher.DECRYPT_MODE, key, javax.crypto.spec.GCMParameterSpec(128, data, 0, 12))
+    return cipher.doFinal(data, 12, data.size - 12)
   }
 
   private fun key(password: String, salt: ByteArray, iterations: Int): javax.crypto.SecretKey {

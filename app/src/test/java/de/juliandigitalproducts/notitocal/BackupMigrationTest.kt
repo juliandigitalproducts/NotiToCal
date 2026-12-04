@@ -9,6 +9,8 @@ import de.juliandigitalproducts.notitocal.data.AppSettings
 import de.juliandigitalproducts.notitocal.data.BackupCrypto
 import de.juliandigitalproducts.notitocal.data.BackupMigration
 import de.juliandigitalproducts.notitocal.data.BackupMigration.Reason
+import de.juliandigitalproducts.notitocal.data.HistoryBackup
+import de.juliandigitalproducts.notitocal.data.HistoryRecord
 import de.juliandigitalproducts.notitocal.data.LocationRecognitionMode
 import de.juliandigitalproducts.notitocal.data.ProviderType
 import de.juliandigitalproducts.notitocal.data.RuleKind
@@ -27,7 +29,9 @@ import org.junit.Test
 /**
  * Backup files of earlier versions. The files in `resources/backups` were written by the original export code of each
  * release (CalNotifAI 1.4.2, 1.5.0, 1.5.4, 1.5.19 and NotiToCal 1.0.0, compiled from the git history); only the
- * plain-text test keys were renamed afterwards.
+ * plain-text test keys were renamed afterwards. `notitocal-nach-0.1.8-v4.json` (format 4 with the message history) was
+ * built from the 1.0.0 file with the same encryption (PBKDF2-HMAC-SHA256, AES-GCM, test password below), since no
+ * released version writes format 4 yet.
  */
 class BackupMigrationTest {
   private val password = "test-passwort-123"
@@ -56,6 +60,9 @@ class BackupMigrationTest {
     assertEquals(BackupMigration.CURRENT_VERSION, backup.backupVersion)
   }
 
+  /** No version before backup format 4 exported the message history: statistics start empty after such an import. */
+  private fun assertNoMessageHistory(backup: SettingsBackup) = assertNull(backup.historyEncrypted)
+
   private fun assertMergeHistory(backup: SettingsBackup) {
     val record = backup.mergeHistory.single()
     assertEquals("Zahnarzt Dr. Weber", record.primaryAfter.title)
@@ -66,6 +73,7 @@ class BackupMigrationTest {
   @Test fun calNotifAi142Version1() {
     val backup = BackupMigration.decode(fixture("calnotifai-1.4.2-v1.json"))
     assertCurrentFormat(backup)
+    assertNoMessageHistory(backup)
     assertCommonSettings(backup.settings)
     assertEquals(mapOf("anthropic_key" to "testwert-142"), backup.secrets)
     // "Transcriber off" in 1.4.2 becomes a switched-off Anti-Vocale (SettingsMigration), not the default "on".
@@ -77,6 +85,7 @@ class BackupMigrationTest {
   @Test fun calNotifAi150Version2WithEncryptedSecrets() {
     val backup = BackupMigration.decode(fixture("calnotifai-1.5.0-v2.json"))
     assertCurrentFormat(backup)
+    assertNoMessageHistory(backup)
     assertCommonSettings(backup.settings)
     assertTrue(backup.secrets.isEmpty())
     assertEquals(mapOf("anthropic_key" to "sk-test-150"), BackupCrypto.decrypt(assertNotNullAndGet(backup.secretsEncrypted), password))
@@ -85,6 +94,7 @@ class BackupMigrationTest {
   @Test fun calNotifAi154Version3WithDuplicateHistory() {
     val backup = BackupMigration.decode(fixture("calnotifai-1.5.4-v3.json"))
     assertCurrentFormat(backup)
+    assertNoMessageHistory(backup)
     assertCommonSettings(backup.settings)
     assertEquals(mapOf("anthropic_key" to "testwert-154"), backup.secrets)
     assertMergeHistory(backup)
@@ -93,6 +103,7 @@ class BackupMigrationTest {
   @Test fun calNotifAi1519Version3WithLocationHistory() {
     val backup = BackupMigration.decode(fixture("calnotifai-1.5.19-v3.json"))
     assertCurrentFormat(backup)
+    assertNoMessageHistory(backup)
     assertCommonSettings(backup.settings)
     assertFalse(backup.settings.antiVocaleEnabled)
     assertEquals(LocationRecognitionMode.THOROUGH, backup.settings.locationRecognitionMode)
@@ -104,6 +115,7 @@ class BackupMigrationTest {
   @Test fun notiToCal100Version3() {
     val backup = BackupMigration.decode(fixture("notitocal-1.0.0-v3.json"))
     assertCurrentFormat(backup)
+    assertNoMessageHistory(backup)
     assertCommonSettings(backup.settings)
     assertMergeHistory(backup)
     assertEquals(mapOf("anthropic_key" to "sk-test-ntc100"), BackupCrypto.decrypt(assertNotNullAndGet(backup.secretsEncrypted), password))
@@ -117,6 +129,55 @@ class BackupMigrationTest {
     )
     val decoded = BackupMigration.decode(AppJson.encodeToString(SettingsBackup.serializer(), original))
     assertEquals(original, decoded)
+  }
+
+  @Test fun currentExportWithEveryEncryptedPartRoundTrips() {
+    val history = listOf(
+      HistoryRecord(created = 1L, source = "WHATSAPP", pkg = "com.whatsapp", sender = "Anna", text = "Kino um 8", status = "ADDED", hash = "h1"),
+    )
+    val original = SettingsBackup(
+      settings = AppSettings(onboardingDone = true, keepLogDays = 21),
+      secretsEncrypted = BackupCrypto.encrypt(mapOf("anthropic_key" to "sk-test"), password),
+      placesEncrypted = BackupCrypto.encrypt(mapOf("places" to "[]"), password),
+      historyEncrypted = HistoryBackup.encrypt(history, password),
+      ignoredDuplicates = setOf("x"),
+    )
+    val decoded = BackupMigration.decode(AppJson.encodeToString(SettingsBackup.serializer(), original))
+    assertEquals(original, decoded)
+    assertEquals(4, decoded.backupVersion)
+    val packed = BackupCrypto.decrypt(assertNotNullAndGet(decoded.historyEncrypted), password)[HistoryBackup.KEY]
+    assertEquals(history, HistoryBackup.decode(assertNotNullAndGet(packed)))
+  }
+
+  @Test fun emptyHistoryIsNotWritten() = assertNull(HistoryBackup.encrypt(emptyList(), password))
+
+  @Test fun damagedHistoryIsRejected() {
+    try {
+      HistoryBackup.decode("bm8gZ3ppcA==")
+      fail("damaged history must not be accepted")
+    } catch (_: Exception) {
+      // expected
+    }
+  }
+
+  @Test fun notiToCalVersion4WithMessageHistory() {
+    val backup = BackupMigration.decode(fixture("notitocal-nach-0.1.8-v4.json"))
+    assertCurrentFormat(backup)
+    assertCommonSettings(backup.settings)
+    assertMergeHistory(backup)
+    assertEquals(mapOf("anthropic_key" to "sk-test-v4"), BackupCrypto.decrypt(assertNotNullAndGet(backup.secretsEncrypted), password))
+    assertTrue(BackupCrypto.decrypt(assertNotNullAndGet(backup.placesEncrypted), password)["places"]!!.contains("Praxis Dr. Weber"))
+    val packed = BackupCrypto.decrypt(assertNotNullAndGet(backup.historyEncrypted), password)[HistoryBackup.KEY]
+    val history = HistoryBackup.decode(assertNotNullAndGet(packed))
+    assertEquals(listOf("Zahnarzt am Freitag um 9 Uhr", "Bitte Milch kaufen", "Hallo"), history.map { it.text })
+    assertTrue(history[1].isGroup)
+  }
+
+  @Test fun version4BackupWithoutHistoryStaysReadable() {
+    val json = """{"app":"NotiToCal","backupVersion":4,"settings":{"keepLogDays":21}}"""
+    val backup = BackupMigration.decode(json)
+    assertEquals(21, backup.settings.keepLogDays)
+    assertNull(backup.historyEncrypted)
   }
 
   @Test fun unknownFieldsAndNewerVersionsAreIgnored() {

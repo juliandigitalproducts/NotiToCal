@@ -57,9 +57,13 @@ object DuplicateJudge {
     if (newStart == null || oldStart == null || newStart.toLocalDate() != oldStart.toLocalDate()) return Verdict.DIFFERENT
 
     val sameSender = newSender.isNotBlank() && newSender.trim().equals(oldSender.trim(), ignoreCase = true)
+    // Titles are compared without the sender ("Kino mit Anna", "Physiotherapie (Praxis Bewegt)"): a name says nothing
+    // about whether two appointments are the same, and in short titles it would weigh as much as the occasion.
+    val newTitle = Privacy.redactSender(new.title, Privacy.senderNames(new, newSender)).ifBlank { new.title }
+    val oldTitle = Privacy.redactSender(old.title, Privacy.senderNames(old, oldSender)).ifBlank { old.title }
     val titleSim = maxOf(
-      DuplicateMatcher.similarity(new.title, old.title),
-      DuplicateMatcher.similarity(new.title.replace(END_WORDS, " "), old.title.replace(END_WORDS, " ")),
+      DuplicateMatcher.similarity(newTitle, oldTitle),
+      DuplicateMatcher.similarity(newTitle.replace(END_WORDS, " "), oldTitle.replace(END_WORDS, " ")),
     )
     val locSim = if (!new.location.isNullOrBlank() && !old.location.isNullOrBlank()) {
       DuplicateMatcher.locationSimilarity(new.location!!, old.location!!)
