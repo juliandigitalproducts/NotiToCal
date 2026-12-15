@@ -59,6 +59,28 @@ internal object TitleBuilder {
   private val TRAILING = setOf("to", "for", "von", "auf", "from", "at", "um", "am", "on", "bis", "ab", "für", "zum", "zur", "in", "and", "und", "mit", "with")
 
   private val URL = Regex("""(?:https?://|www\.)\S+""", RegexOption.IGNORE_CASE)
+
+  // Erkennung 15.12.2026: "Für heute das Teammeeting (weil Anmeldeschluss mit Lea" – a relative day the parser did not take,
+  // an aside in brackets and an unclosed bracket stayed in the title.
+  private val ASIDE_IN_PARENS = rx(
+    """\s*\((?:weil|da|denn|wegen|because|since|as|nb|hinweis|info|bestellschluss|anmeldeschluss|frist|deadline)(?![\p{L}])[^)]*\)""",
+  )
+  private val OPEN_PAREN_TAIL = Regex("""\s*\([^)]*$""")
+  private val DEADLINE_TAIL = rx(
+    """\s*[,;–—-]\s*(?:(?:bestell|anmelde|einsende|melde|annahme)schluss|(?:abgabe|anmelde)?frist|deadline|order\s+by|rsvp\s+by)(?![\p{L}]).*$""",
+  )
+  private val RELATIVE_DAY = rx(
+    """(?<![\p{L}])(?<!\bam\s)(?<!guten\s)(?:(?:für|for)\s+)?(?:heute\s+abend|heute\s+nacht|heute|übermorgen|morgen\s+früh|morgen\s+abend|morgen|tonight|today|tomorrow)(?![\p{L}])""",
+  )
+
+  /** Without asides in brackets ("(weil Anmeldeschluss …)"), an unclosed bracket with what follows it, and a trailing deadline. */
+  fun stripAsides(t: String): String = DEADLINE_TAIL.replace(OPEN_PAREN_TAIL.replace(ASIDE_IN_PARENS.replace(t, ""), ""), "")
+
+  /** [t] with relative day words blanked out (same length, so date spans found in the sentence still fit). */
+  fun blankRelativeDays(t: String): String = RELATIVE_DAY.replace(t) { m -> " ".repeat(m.value.length) }
+
+  /** Without relative day words ("für heute", "morgen", "tonight"): the day is in the entry's date. */
+  fun stripRelativeDays(t: String): String = RELATIVE_DAY.replace(t, " ").replace(Regex("""\s{2,}"""), " ").trim()
   private val LINK_LABEL = rx("""\s*[–—-]?\s*(?:link|zoom|teams|meet)\s*:?\s*$""")
   private val AT_DATE = rx("""\s+@\s*(?:mon|tue|wed|thu|fri|sat|sun|mo|di|mi|do|fr|sa|so)\w*\b.*$""")
   private val ALL_DAY_NOTE = rx("""\s*\((?:ganztägig|ganztags|all[\s-]day)\)""")

@@ -294,6 +294,7 @@ private fun AppRoot(entryRequest: MutableState<Long?>) {
       composable("settings/diagnose") { back -> DiagnoseScreen(onBack = { nav.safePop(back) }, onOpen = { nav.navigate(it) }, initialTab = 0) }
       composable("settings/bugreport") { back -> DiagnoseScreen(onBack = { nav.safePop(back) }, onOpen = { nav.navigate(it) }, initialTab = 1) }
       composable("settings/duplicates") { back -> DuplicatesScreen(onBack = { nav.safePop(back) }) }
+      composable("settings/mcp") { back -> McpScreen(onBack = { nav.safePop(back) }) }
       composable("settings/locations") { back -> LocationEnrichmentScreen(onBack = { nav.safePop(back) }) }
       composable("settings/folders") { back -> FoldersScreen(onBack = { nav.safePop(back) }) }
       composable("settings/templates") { back -> TemplatesScreen(onBack = { nav.safePop(back) }) }

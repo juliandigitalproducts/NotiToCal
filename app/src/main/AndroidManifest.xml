@@ -5,6 +5,8 @@
   xmlns:tools="http://schemas.android.com/tools">
 
   <uses-permission android:name="android.permission.INTERNET" />
+  <!-- AI access (MCP): runs only while the device is in a Wi-Fi or Ethernet network. -->
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <!-- Pipeline keeps the CPU awake while a message is analysed (C32: declared here, not only via WorkManager). -->
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

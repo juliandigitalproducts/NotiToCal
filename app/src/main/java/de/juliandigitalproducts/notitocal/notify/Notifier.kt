@@ -155,6 +155,21 @@ object Notifier {
     post(context, 48, n)
   }
 
+  /** An AI client asked over MCP for a change that sends data elsewhere; the user decides in Settings › AI access. */
+  fun mcpApproval(context: Context, client: String, keys: List<String>) {
+    if (!canPost(context)) return
+    val text = context.getString(R.string.mcp_approval_notification, client, keys.joinToString())
+    val n = NotificationCompat.Builder(context, CH_STATUS)
+      .setSmallIcon(R.drawable.ic_error)
+      .setContentTitle(context.getString(R.string.mcp_approval_title))
+      .setContentText(text)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+      .setContentIntent(openEntry(context, 0))
+      .setAutoCancel(true)
+      .build()
+    post(context, 49, n)
+  }
+
   fun failed(context: Context, id: Long, d: Detection, message: String) {
     if (!canPost(context) || !(context.applicationContext as NotiToCalApp).settings.current.notifyErrors) return
     val n = NotificationCompat.Builder(context, CH_STATUS)

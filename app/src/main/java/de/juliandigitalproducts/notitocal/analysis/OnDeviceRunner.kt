@@ -22,6 +22,8 @@ object OnDeviceRunner {
     maxTokens: Int,
     prefill: String = "",
   ): String {
+    // A model that finished downloading while the model screen was closed is taken here (Erkennung 15.12.2026).
+    @Suppress("NAME_SHADOWING") val s = ModelManager.adoptReadyModel(context, s)
     val importedOk = s.onDeviceModelFile.isNotBlank() && File(s.onDeviceModelFile).isFile
     val sharedOk = s.onDeviceModelUri.isNotBlank() && SharedModel.accessible(context, s.onDeviceModelUri)
     val decision = ModelSourceSelector.select(
@@ -33,9 +35,16 @@ object OnDeviceRunner {
         context, decision.importedPath, s.onDeviceTemplate, system, user, maxTokens, prefill, sourceKey = decision.importedPath,
       )
       ModelSourceSelector.Choice.UNAVAILABLE -> error(
-        if (decision.sharedMissing) "The shared model file is no longer accessible" else "No on-device model selected",
+        unavailableMessage(decision, s.onDeviceModelFile),
       )
     }
+  }
+
+  /** Says what is missing and where to fix it, shown in the entry as "AI failed (…), rules used". */
+  internal fun unavailableMessage(decision: ModelSourceSelector.Decision, file: String): String = when {
+    decision.sharedMissing -> "The shared model file is no longer accessible, choose it again under Models"
+    decision.importedMissing -> "Model file not found (${file.substringAfterLast('/')}), download or choose it again under Models"
+    else -> "No on-device model selected, choose one under Models"
   }
 
   private suspend fun sharedOrFallback(

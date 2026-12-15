@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Warning
@@ -198,6 +199,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
         tiles = listOf(
           SettingTileItem(stringResource(R.string.full_history_title), stringResource(R.string.full_history_subtitle), Icons.Filled.History, "history_full"),
           SettingTileItem(stringResource(R.string.section_privacy), stringResource(R.string.section_privacy_body), Icons.Filled.Shield, "settings/privacy"),
+          SettingTileItem(stringResource(R.string.mcp_title), stringResource(R.string.mcp_tile_body), Icons.Filled.Hub, "settings/mcp"),
           SettingTileItem(stringResource(R.string.statistics_title), stringResource(R.string.set_stats_body), Icons.Filled.Insights, "statistics"),
           SettingTileItem(stringResource(R.string.diagnose_and_backup), stringResource(R.string.diagnose_and_backup_body), Icons.Filled.Science, "settings/diagnose"),
         ),

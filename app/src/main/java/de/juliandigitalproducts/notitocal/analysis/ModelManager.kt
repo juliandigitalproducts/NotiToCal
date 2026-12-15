@@ -10,6 +10,7 @@ import androidx.core.net.toUri
 import android.provider.OpenableColumns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import de.juliandigitalproducts.notitocal.data.AppSettings
 import java.io.File
 
 /** Notes shown on a model card. */
@@ -108,6 +109,38 @@ object ModelManager {
   fun installed(context: Context): List<File> =
     dir(context).listFiles()?.filter { it.isFile && (it.name.endsWith(".task") || it.name.endsWith(".bin")) && it.length() > 1_000_000 }
       ?.sortedBy { it.name }.orEmpty()
+
+  /**
+   * Model files that are complete: a catalog model not downloading any more and at (nearly) its full size, or a file
+   * the user imported. Catalog order, so the recommended model comes first.
+   */
+  fun readyFiles(context: Context): List<File> {
+    val files = installed(context)
+    val byName = catalog.associateBy { it.fileName }
+    return files.filter { f ->
+      val spec = byName[f.name] ?: return@filter true
+      val running = runCatching { state(context, spec)?.running == true }.getOrDefault(false)
+      !running && f.length() >= spec.sizeMb * 900_000L
+    }.sortedBy { f -> catalog.indexOfFirst { it.fileName == f.name }.let { if (it < 0) Int.MAX_VALUE else it } }
+  }
+
+  /**
+   * With no usable model chosen (none, or the chosen file is gone) and no shared file, the first ready model in the
+   * models folder becomes the chosen one and is saved. Before, a finished download was only taken while the model
+   * screen was open, so messages arriving in between failed with "No on-device model selected".
+   */
+  suspend fun adoptReadyModel(context: Context, s: AppSettings): AppSettings {
+    val fileOk = s.onDeviceModelFile.isNotBlank() && File(s.onDeviceModelFile).isFile
+    if (fileOk || s.onDeviceModelUri.isNotBlank()) return s
+    val ready = withContext(Dispatchers.IO) { runCatching { readyFiles(context) }.getOrDefault(emptyList()) }.firstOrNull() ?: return s
+    val adopted = s.copy(onDeviceModelFile = ready.absolutePath, onDeviceTemplate = templateFor(ready.name))
+    (context.applicationContext as? de.juliandigitalproducts.notitocal.NotiToCalApp)?.settings?.update {
+      if (it.onDeviceModelUri.isBlank() && (it.onDeviceModelFile.isBlank() || !File(it.onDeviceModelFile).isFile)) {
+        it.copy(onDeviceModelFile = adopted.onDeviceModelFile, onDeviceTemplate = adopted.onDeviceTemplate)
+      } else it
+    }
+    return adopted
+  }
 
   fun templateFor(file: String): String {
     val n = file.lowercase()

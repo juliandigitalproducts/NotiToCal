@@ -160,7 +160,15 @@ class Erkennung50Test {
       "event_pin", "event_chat" -> if (!location.isNullOrBlank() && first != "📍 $location") p += "1. Zeile nicht '📍 $location'"
       "event_summary" -> if (!first.startsWith("🕒 ")) p += "1. Zeile ohne 🕒"
       "event_formal" -> if (!description.startsWith("Betreff: ")) p += "ohne 'Betreff:'"
-      "event_focus" -> if (first != "Fokuszeit") p += "ohne 'Fokuszeit'"
+      // Meetings leave the "Fokuszeit" line out (Erkennung 15.12.2026).
+      "event_focus" -> {
+        val meeting = de.juliandigitalproducts.notitocal.analysis.MeetingLinks.find(location.orEmpty()).isNotEmpty() ||
+          de.juliandigitalproducts.notitocal.analysis.StyleTemplates.isMeeting(
+            de.juliandigitalproducts.notitocal.model.Detection(de.juliandigitalproducts.notitocal.model.Kind.EVENT, title = title),
+          )
+        if (meeting && first == "Fokuszeit") p += "'Fokuszeit' bei einem Meeting"
+        if (!meeting && first != "Fokuszeit") p += "ohne 'Fokuszeit'"
+      }
       "task_due" -> if (!first.startsWith("Fällig: ")) p += "1. Zeile ohne 'Fällig:'"
     }
     return p

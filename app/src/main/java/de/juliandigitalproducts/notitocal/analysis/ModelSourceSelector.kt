@@ -25,6 +25,8 @@ object ModelSourceSelector {
     val fallbackPath: String? = null,
     /** A shared URI is saved, but it can no longer be opened. */
     val sharedMissing: Boolean = false,
+    /** A model file is saved, but it is no longer there (deleted, or a backup from another phone). */
+    val importedMissing: Boolean = false,
   )
 
   fun select(input: Input): Decision {
@@ -34,7 +36,7 @@ object ModelSourceSelector {
     return when {
       shared -> Decision(Choice.SHARED, fallbackPath = input.importedPath.takeIf { imported }, sharedMissing = false)
       imported -> Decision(Choice.IMPORTED, importedPath = input.importedPath, sharedMissing = sharedMissing)
-      else -> Decision(Choice.UNAVAILABLE, sharedMissing = sharedMissing)
+      else -> Decision(Choice.UNAVAILABLE, sharedMissing = sharedMissing, importedMissing = input.importedPath.isNotBlank())
     }
   }
 

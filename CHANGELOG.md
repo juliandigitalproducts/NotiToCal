@@ -1,3 +1,48 @@
+## 0.1.11
+
+### Online-Meetings
+- **Meeting-Links landen im Termin:** Links zu Zoom, Microsoft Teams, Google Meet, Jitsi, Webex, GoTo Meeting, Whereby,
+  BigBlueButton und anderen Diensten stehen jetzt im Ort-Feld des Termins und oben in den Notizen, zusammen mit
+  Meeting-ID und Kenncode. Steht derselbe Link zweimal in einer Einladung, übernimmt NotiToCal ihn nur einmal.
+- **Einladung als eigene Nachricht:** Kommt die Einladung kurz nach der Ankündigung eines Termins als eigene Nachricht
+  im selben Chat, ergänzt NotiToCal den eben erkannten Termin, statt einen zweiten anzulegen. Das klappt auch, wenn der
+  Link zuerst kommt und Tag und Uhrzeit erst danach. Passen mehrere Termine, wird nichts automatisch zugeordnet, die
+  Einladung erscheint dann als Vorschlag.
+- **Das Thema wird zum Titel:** Nennt eine Einladung ein Thema, heißt der Termin so.
+- Ist „Nachrichtentext behalten“ aus, steht der Link nur im Ort-Feld.
+- Das Ergänzen per eigener Einladung klappt auch bei Nachrichten, die über die Telegram-Kontoverbindung kommen.
+- Zoom-Einladungen mit deutscher Zeitangabe wie „Zeit: 01.Jan..2026 06:30 PM“ werden mit dem richtigen Tag und der
+  richtigen Uhrzeit erkannt.
+
+### Erkennung: Datum, Titel und Notizen
+- **„Heute“ und „morgen“ bei der Uhrzeit zählen:** Nennt eine Nachricht einen relativen Tag direkt bei der Uhrzeit und
+  zusätzlich ein anderes Datum, das nur eine Frist ist, wird der Termin auf den relativen Tag gelegt.
+- **Fristen verschieben keinen Termin mehr:** Anmeldeschluss, Fristen oder „bis zum …“ neben einem Termin zählen nicht
+  als dessen Tag. Die Frist steht stattdessen in den Notizen, zum Beispiel „Anmeldeschluss: 01.01.2026“. Nennt eine
+  Nachricht nur eine Frist, wird wie bisher eine Aufgabe mit diesem Fälligkeitsdatum daraus.
+- **Aufgeräumte Titel:** Wörter wie „heute“ oder „morgen“, Nebensätze in Klammern, offene Klammern und Links fallen aus
+  dem Titel weg.
+- **Worum es geht, steht oben in den Notizen:** Schreibt jemand, worum es geht, oder nennt ein Thema, steht das als
+  erste Zeile der Notizen.
+- Im Stil „Fokus“ fehlt die Zeile „Fokuszeit“ bei Meetings und Calls, dort passt sie nicht.
+
+### KI-Assistenten im Heimnetz (neu)
+- **KI-Zugriff:** Unter Einstellungen › KI-Zugriff kannst du KI-Assistenten erlauben, NotiToCal in deinem Heimnetz zu
+  finden und zu nutzen. Der Zugriff ist standardmäßig aus und funktioniert nur im eigenen WLAN oder LAN.
+- **Zugänge mit eigenen Rechten:** Für jeden Assistenten erstellst du einen eigenen Zugang und wählst, was er darf:
+  anonymisiert lesen und Einträge vorschlagen, nur Einstellungen anpassen, nur lesen oder alles. Einen Zugang kannst du
+  jederzeit widerrufen.
+- **Anonymisiert:** Namen, Links, E-Mail-Adressen und Telefonnummern sieht der Assistent nur als Platzhalter. Schickt er
+  sie zurück, setzt NotiToCal auf deinem Gerät wieder die echten Angaben ein. Beim Zugang „Nur lesen“ kannst du das
+  abschalten.
+- **Nichts geht ohne dich nach außen:** Möchte ein Assistent etwas ändern, wodurch Daten woandershin gingen, etwa ein
+  Ziel oder einen Dienst, wartet die Änderung auf deine Freigabe.
+
+### Modell auf dem Gerät
+- Ein fertig heruntergeladenes Modell wird automatisch ausgewählt, auch wenn die Modellseite vorher geschlossen wurde.
+- Klarere Hinweise im Eintrag, wenn kein Modell genutzt werden kann: ob keines ausgewählt ist oder die Modelldatei fehlt,
+  und dass es sich unter „Modelle“ beheben lässt.
+
 ## 0.1.10
 
 ### Datenschutz und Berechtigungen

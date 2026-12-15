@@ -29,6 +29,8 @@ class NotiToCalApp : Application() {
   lateinit var analyzer: Analyzer
   lateinit var pipeline: Pipeline
   lateinit var batch: Batch
+  /** AI access over MCP (off until the user switches it on). */
+  lateinit var mcp: de.juliandigitalproducts.notitocal.mcp.McpController
 
   override fun onCreate() {
     super.onCreate()
@@ -40,6 +42,8 @@ class NotiToCalApp : Application() {
     analyzer = Analyzer(this, secrets)
     pipeline = Pipeline(this)
     batch = Batch(this)
+    mcp = de.juliandigitalproducts.notitocal.mcp.McpController(this, de.juliandigitalproducts.notitocal.mcp.McpStore(this))
+    de.juliandigitalproducts.notitocal.model.runSafely { mcp.start() }
     Notifier.createChannels(this)
     // "Diagnostic log" follows the saved setting, also after a restart (before, it was on again until toggled).
     // Started first and on its own, so it does not wait for the log housekeeping below (or stop if that fails).
@@ -56,6 +60,10 @@ class NotiToCalApp : Application() {
       log.prune(settings.current.keepLogDays)
       log.reload()
       log.refreshQueued()
+      // A model downloaded while the app was closed (or the model screen was left early) is taken as the chosen one.
+      if (settings.current.engine == de.juliandigitalproducts.notitocal.data.AiEngine.ON_DEVICE) {
+        de.juliandigitalproducts.notitocal.model.runSafely { de.juliandigitalproducts.notitocal.analysis.ModelManager.adoptReadyModel(this@NotiToCalApp, settings.current) }
+      }
       val modelUri = settings.current.onDeviceModelUri
       if (modelUri.isNotBlank() && !SharedModel.accessible(this@NotiToCalApp, modelUri)) {
         Notifier.modelUnavailable(this@NotiToCalApp)

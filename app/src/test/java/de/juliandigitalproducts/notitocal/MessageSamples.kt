@@ -90,5 +90,18 @@ object MessageSamples {
     Sample(45, "Shop (en)", "Order now and get delivery tomorrow between 8am and 12pm! Use promo code FAST", false),
   )
 
-  val all = base + extra + delivery
+  /** Online meetings, links and deadlines (Erkennung 15.12.2026): the link's message is the appointment, a deadline is not. */
+  val meetings = listOf(
+    Sample(46, "Teams (de)", "Teams-Meeting Montag, 30.11. um 11 Uhr: https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc%40thread.v2/0", true, "2026-11-30T11:00", title = "Meeting"),
+    Sample(47, "Telegram (de)", "Für heute das Teammeeting ab 19:15 Uhr (weil Anmeldeschluss ist der 27.11.2026):", true, "2026-11-20T19:15", title = "Meeting"),
+    Sample(
+      48, "Zoom (de)",
+      "Erika Beispiel lädt Sie zu einem Zoom-Meeting ein.\nThema: Elternabend 4b\nZeit: 25.11.2026 19:00\nAn Zoom-Meeting teilnehmen\nhttps://zoom.us/j/81234567890?pwd=AbC1\nMeeting-ID: 812 3456 7890\nKenncode: x7Yq2",
+      true, "2026-11-25T19:00", title = "Elternabend",
+    ),
+    Sample(49, "Signal (de)", "Morgen 10 Uhr kurz abstimmen: meet.google.com/abc-defg-hij", true, "2026-11-21T10:00"),
+    Sample(50, "WhatsApp (de)", "Treffen Montag 19 Uhr im Vereinsheim, Anmeldeschluss 22.11.", true, "2026-11-23T19:00", title = "Treffen"),
+  )
+
+  val all = base + extra + delivery + meetings
 }

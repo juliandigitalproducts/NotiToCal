@@ -27,6 +27,17 @@ object ChatScope {
     }
   }
 
+  /**
+   * The "app" a chat belongs to. Notifications carry the app's package; messages the Telegram API (and the Telegram
+   * bot) fetch have none, so their source stands in for it. Shared text and manual entries stay empty and never match.
+   */
+  fun appKey(source: de.juliandigitalproducts.notitocal.model.SourceType, packageName: String): String = when {
+    packageName.isNotBlank() -> packageName
+    source == de.juliandigitalproducts.notitocal.model.SourceType.TELEGRAM_API ||
+      source == de.juliandigitalproducts.notitocal.model.SourceType.TELEGRAM -> "source:" + source.name
+    else -> ""
+  }
+
   /** Same app and same chat (same person, or same group). */
   fun sameChat(
     pkgA: String, senderA: String, pkgB: String, senderB: String,

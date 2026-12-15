@@ -89,6 +89,8 @@ data class Detection(
   @SerialName("message_free_description") val messageFreeDescription: Boolean = false,
   /** Lines the app put above the message in the notes (sender, app, "time estimated"); they go with the message. */
   @SerialName("notes_header") val notesHeader: String? = null,
+  /** Link to the online meeting (Zoom, Teams, Meet …) found in the message or a follow-up of the same chat. */
+  @SerialName("meeting_url") val meetingUrl: String? = null,
 ) {
   fun startDateTime(): LocalDateTime? = parseDateTime(start)
   fun endDateTime(): LocalDateTime? = parseDateTime(end)

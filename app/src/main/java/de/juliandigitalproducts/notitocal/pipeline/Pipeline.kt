@@ -9,6 +9,9 @@ import de.juliandigitalproducts.notitocal.R
 import de.juliandigitalproducts.notitocal.analysis.Analyzer
 import de.juliandigitalproducts.notitocal.analysis.ConversationAggregator
 import de.juliandigitalproducts.notitocal.analysis.Decision
+import de.juliandigitalproducts.notitocal.analysis.DateParser
+import de.juliandigitalproducts.notitocal.analysis.MeetingLinks
+import de.juliandigitalproducts.notitocal.analysis.RecentMeetingLinks
 import de.juliandigitalproducts.notitocal.analysis.StyleTemplates
 import de.juliandigitalproducts.notitocal.analysis.TextNormalizer
 import de.juliandigitalproducts.notitocal.analysis.TitleBuilder
@@ -110,7 +113,9 @@ class Pipeline(private val app: NotiToCalApp) {
       val pre = preCheck(c, s, hash)
       // A follow-up to what this chat just planned ("ach nee, lieber 20 Uhr", "doch im Café Mondschein", "wir müssen
       // das Mittagessen absagen") changes that suggestion instead of starting anew – also when it is short.
-      if ((pre == null || pre.first == Why.TOO_SHORT) && c.source == SourceType.NOTIFICATION && c.sender.isNotBlank() && !isSelfTest(c)) {
+      // Messages the Telegram API fetches only take part with a meeting link (the invitation for what the chat planned).
+      val remoteChat = (c.source == SourceType.TELEGRAM_API || c.source == SourceType.TELEGRAM) && MeetingLinks.find(c.text).isNotEmpty()
+      if ((pre == null || pre.first == Why.TOO_SHORT) && (c.source == SourceType.NOTIFICATION || remoteChat) && c.sender.isNotBlank() && !isSelfTest(c)) {
         chatFollowUp(c, s, received, quiet)?.let { return it }
       }
       // Short answers in a chat ("ja", "14 Uhr", "der 4te") say nothing on their own but belong to the conversation:
@@ -140,8 +145,13 @@ class Pipeline(private val app: NotiToCalApp) {
     // "Sender in title" for every engine, then the chosen style for entries of the offline rules (a model gets it in
     // its prompt), with the message as notes only when it may be kept.
     val language = app.resources.configuration.locales[0]?.language ?: java.util.Locale.getDefault().language
-    fun styled(d: Detection) = StyleTemplates.applyToRuleEntry(
-      Privacy.titleForTargets(withNotesHeader(d, c, s, keepText), c.sender, s), s.eventTemplateId, s.taskTemplateId, language,
+    // Meeting link, topic and a deadline go on top of the notes, the link also into the place field (Erkennung 15.12.2026).
+    fun styled(d: Detection, earlierLink: RecentMeetingLinks.Entry? = null) = StyleTemplates.applyToRuleEntry(
+      Privacy.titleForTargets(
+        MeetingLinks.enrich(withNotesHeader(d, c, s, keepText), c.text, language, withNotes = s.storeMessageText || keepText, extra = earlierLink),
+        c.sender, s,
+      ),
+      s.eventTemplateId, s.taskTemplateId, language,
       withMessage = s.storeMessageText || keepText,
     )
 
@@ -300,7 +310,15 @@ class Pipeline(private val app: NotiToCalApp) {
       }
       else -> effectiveDetection
     }
-    val outcome = Analyzer.decide(styled(detection), c.text, s, LocalDateTime.now(clock))
+    // The invitation came before the day and time ("Zoom-Link vorab" … "heute 19:15"): its link goes into this appointment
+    // when exactly one fits.
+    val ownLinks = MeetingLinks.find(c.text)
+    val earlierLink = if (ownLinks.isEmpty() && detection.kind == Kind.EVENT && detection.meetingUrl == null &&
+      c.source != SourceType.MANUAL && !isSelfTest(c)
+    ) RecentMeetingLinks.match(ChatScope.appKey(c.source, c.packageName), c.sender, c.isGroup, c.postedAt, detection) else null
+    // A meeting link without a day or time of its own is only suggested: the appointment it belongs to may follow.
+    val linkOnly = ownLinks.isNotEmpty() && !DateParser.parse(c.text, received).hasAnything
+    val outcome = Analyzer.decide(styled(detection, earlierLink), c.text, s, LocalDateTime.now(clock))
     // An assembled event is only ever suggested; its explanation says so instead of "added automatically".
     val sessionAsk = detection.engine == SESSION_ENGINE && outcome.decision == Decision.AUTO
     var realDecision = if (sessionAsk) Decision.ASK else outcome.decision
@@ -308,6 +326,10 @@ class Pipeline(private val app: NotiToCalApp) {
     var whyValue = outcome.value
     var whyLimit = outcome.limit
     var note = outcome.note
+    if (linkOnly && realDecision == Decision.AUTO) {
+      realDecision = Decision.ASK
+      why = Why.NO_DATE
+    }
 
     // Same day, related content, other clock time: the end of an event, a moved appointment – or a second one.
     // Decided before the lock, because an unsure case asks the AI (that can take a while).
@@ -392,6 +414,24 @@ class Pipeline(private val app: NotiToCalApp) {
       Triple(id, d, decision)
     }
 
+    if (linkOnly && c.source != SourceType.MANUAL && !isSelfTest(c)) {
+      RecentMeetingLinks.remember(
+        RecentMeetingLinks.Entry(
+          ChatScope.appKey(c.source, c.packageName), c.sender, c.isGroup, c.postedAt, ownLinks, MeetingLinks.topic(c.text),
+          logId = id.takeIf { decision != Decision.IGNORE },
+        ),
+      )
+    }
+    if (earlierLink != null && decision != Decision.IGNORE) {
+      // The suggestion made from the invitation alone is now part of this appointment.
+      RecentMeetingLinks.forget(earlierLink)
+      earlierLink.logId?.let { oldId -> app.log.get(oldId) }?.takeIf { it.status == Status.PENDING && it.id != id }?.let { old ->
+        val reason = listOf(old.detection.reason, "merged into #$id").filter { it.isNotBlank() }.joinToString(" · ")
+        app.log.update(old.id, d = old.detection.copy(reason = reason), status = Status.DISMISSED)
+        runSafely { Notifier.cancel(app, old.id) }
+      }
+    }
+
     // An appointment made (or suggested) from this chat ends its conversation thread: the same messages never make a
     // second one, independently of the duplicate check.
     if (decision != Decision.IGNORE && d.kind == Kind.EVENT && c.source != SourceType.MANUAL && !isSelfTest(c)) {
@@ -447,6 +487,9 @@ class Pipeline(private val app: NotiToCalApp) {
   private suspend fun chatFollowUp(c: Captured, s: AppSettings, received: LocalDateTime, quiet: Boolean): Result? {
     val text = c.text.trim()
     if (text.isBlank()) return null
+    // The meeting link for what this chat just planned ("Für heute das Teammeeting ab 19:15 Uhr:" + the Zoom invitation).
+    val links = MeetingLinks.find(text)
+    if (links.isNotEmpty()) return meetingFollowUp(c, s, received, quiet, links)
     val wallNow = System.currentTimeMillis()
     val entry = app.log.entries.value
       .filter { it.detection.kind == Kind.EVENT && it.status in listOf(Status.PENDING, Status.ADDED, Status.PARTIAL) }
@@ -488,10 +531,52 @@ class Pipeline(private val app: NotiToCalApp) {
   }
 
   /**
+   * A message with a meeting link (often the invitation the chat app sends on its own, right after "heute ab 19:15 Uhr:")
+   * adds the link, its id and passcode and the meeting's topic to the appointment this chat planned in the last hours.
+   * Only when exactly one appointment fits (same day and time when the invitation names them); otherwise null, and the
+   * invitation becomes a suggestion of its own (Erkennung 15.12.2026).
+   */
+  private suspend fun meetingFollowUp(c: Captured, s: AppSettings, received: LocalDateTime, quiet: Boolean, links: List<MeetingLinks.Link>): Result? {
+    val wallNow = System.currentTimeMillis()
+    val w = DateParser.parse(c.text, received)
+    val time = w.time?.takeIf { !w.vagueTime }
+    val candidates = app.log.entries.value
+      .filter { it.detection.kind == Kind.EVENT && it.status in listOf(Status.PENDING, Status.ADDED, Status.PARTIAL) }
+      .filter { ChatScope.sameChat(ChatScope.appKey(c.source, c.packageName), c.sender, ChatScope.appKey(it.source, it.packageName), it.sender, c.isGroup, it.isGroup) }
+      .filter { wallNow - it.created in 0..FOLLOW_UP_MILLIS && it.detection.meetingUrl == null }
+      .filter { e ->
+        val start = e.detection.startDateTime() ?: return@filter false
+        !start.toLocalDate().isBefore(received.toLocalDate()) &&
+          (!w.dateExplicit || start.toLocalDate() == w.date) &&
+          (time == null || !e.detection.hasExplicitTime() || kotlin.math.abs(java.time.Duration.between(start.toLocalTime(), time).toMinutes()) <= 15)
+      }
+    val entry = candidates.singleOrNull() ?: return null
+    val language = app.resources.configuration.locales[0]?.language ?: java.util.Locale.getDefault().language
+    val first = links.first()
+    val topic = MeetingLinks.topic(c.text)
+    // A title that only says "Meeting mit Lea" gets the invitation's topic; a style's prefix ("🗓️ ") stays.
+    val oldTitle = entry.detection.title
+    val prefix = oldTitle.takeWhile { !it.isLetterOrDigit() }
+    val newTitle = topic?.takeIf { TitleBuilder.isGenericTitle(oldTitle.removePrefix(prefix)) }?.let { prefix + it }.orEmpty()
+    val upd = Detection(
+      kind = Kind.EVENT,
+      title = newTitle,
+      location = first.url.takeIf { MeetingLinks.replaceableLocation(entry.detection.location) },
+      meetingUrl = first.url,
+    )
+    val notes = listOfNotNull(topic?.let { MeetingLinks.topicLine(it, language) }, MeetingLinks.notesBlock(links, language)).joinToString("\n")
+    return patchExisting(entry, upd, c, s, quiet, extraNotes = notes)
+  }
+
+  /**
    * Changes an already captured entry with what a new message says (other day, time, end, place) and passes the
    * change on to every target that already has the entry.
    */
-  private suspend fun patchExisting(existingEntry: LogEntry, upd: Detection, c: Captured, s: AppSettings, quiet: Boolean): Result {
+  private suspend fun patchExisting(
+    existingEntry: LogEntry, upd: Detection, c: Captured, s: AppSettings, quiet: Boolean,
+    /** Lines to add instead of the whole message (a meeting invitation: link, id, passcode, topic). */
+    extraNotes: String? = null,
+  ): Result {
     val oldStart = existingEntry.detection.start
     var updatedStart = upd.start ?: oldStart
     if (updatedStart != null && oldStart != null && oldStart.contains('T') && !updatedStart.contains('T')) {
@@ -516,9 +601,14 @@ class Pipeline(private val app: NotiToCalApp) {
     val updatedTitle = if (upd.title.isNotBlank() && upd.title.lowercase() !in GENERIC_TITLES) upd.title else existingEntry.detection.title
     val updatedLoc = upd.location?.takeIf { it.isNotBlank() } ?: existingEntry.detection.location
     // The message text is only kept when the user allows storing it.
-    val updatedDesc = if (s.storeMessageText) {
-      "${existingEntry.detection.description}\n\n${app.getString(R.string.update_note, c.text)}".trim()
-    } else existingEntry.detection.description
+    val updatedDesc = when {
+      !s.storeMessageText -> existingEntry.detection.description
+      extraNotes != null -> StyleTemplates.insertNotes(
+        existingEntry.detection, extraNotes, s.eventTemplateId, s.taskTemplateId,
+        app.resources.configuration.locales[0]?.language ?: java.util.Locale.getDefault().language,
+      )
+      else -> "${existingEntry.detection.description}\n\n${app.getString(R.string.update_note, c.text)}".trim()
+    }
 
     val patchedDetection = existingEntry.detection.copy(
       title = updatedTitle,
@@ -527,6 +617,7 @@ class Pipeline(private val app: NotiToCalApp) {
       allDay = if (updatedStart?.contains('T') == true) false else existingEntry.detection.allDay,
       location = updatedLoc,
       description = updatedDesc,
+      meetingUrl = upd.meetingUrl ?: existingEntry.detection.meetingUrl,
       isProvisionalDay = false,
       isEndEstimated = if (upd.end != null) false else existingEntry.detection.isEndEstimated,
       actionType = "UPDATE_EXISTING",

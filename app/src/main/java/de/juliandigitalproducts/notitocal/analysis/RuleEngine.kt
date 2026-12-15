@@ -807,6 +807,8 @@ object RuleEngine {
     return out
   }
 
+  private val INVITATION_WORD = rx("""\b(?:lädt\s+(?:sie|dich|euch)\b.{0,60}?\bein|einladung|invites?\s+you|invitation|einladen)""")
+
   private fun buildTitle(text: String, w: ParsedWhen, kind: Kind, sender: String, location: String? = null): String {
     if (kind == Kind.EVENT) {
       BIRTHDAY_EN.find(text)?.takeIf { BIRTHDAY_REGEX.find(text) == null }?.let { m ->
@@ -821,6 +823,10 @@ object RuleEngine {
         }
       }
     }
+    // An invitation names its topic ("Thema: Projektbesprechung", "Topic: Sprint review"): that is the title.
+    if (kind == Kind.EVENT && (MeetingLinks.isInvitation(text) || INVITATION_WORD.containsMatchIn(text))) {
+      MeetingLinks.topic(text)?.let { t -> return if (t.length > 70) t.take(67).trimEnd() + "…" else t }
+    }
     // "Treffen wir uns … beim Italiener?" / "Shall we meet … at the Italian place?" → "Treffen beim Italiener".
     if (kind == Kind.EVENT) venueMeetingTitle(text)?.let { t ->
       // The venue stays at the end: "Treffen mit Alex beim Italiener".
@@ -828,13 +834,18 @@ object RuleEngine {
       return withSender(TextLang.of(text), t, extractSenderName(text, sender).orEmpty(), venue)
     }
     // Take the sentence that carries the signal, strip greetings, request phrases and date words.
-    val sentences = text.split(SENTENCE_SPLIT).map { it.trim() }.filter { it.isNotEmpty() }
+    // Links blanked out (same length, so the parser's spans still fit): a dot inside a link split the sentence and left
+    // "Teams-Meeting: abc" or "meet.google.com/…" in the title (Erkennung 15.12.2026).
+    val linkFree = MeetingLinks.blankLinks(text)
+    val sentences = linkFree.split(SENTENCE_SPLIT).map { it.trim() }.filter { it.isNotEmpty() }
     val lower = sentences.map { it.lowercase() }
     val words = if (kind == Kind.EVENT) EVENT_WORDS.keys else TASK_WORDS.keys
     val idx = lower.indexOfFirst { s -> words.any { containsWord(" $s ", it) } }.let { if (it < 0) 0 else it }
-    var t = sentences.getOrElse(idx) { text }
+    var t = sentences.getOrElse(idx) { linkFree }
     // Remove date/time expressions found by the parser if they are inside this sentence.
-    val sentenceStart = text.indexOf(t)
+    val sentenceStart = linkFree.indexOf(t)
+    // "für heute" as a whole, before the parser's span of "heute" leaves a lone "Für" (Erkennung 15.12.2026).
+    if (sentenceStart >= 0) t = TitleBuilder.blankRelativeDays(t)
     if (sentenceStart >= 0) {
       mergeSpans(w.spans).sortedByDescending { it.first }.forEach { r ->
         // A span may run over the sentence end ("vom 2. bis 4. Dezember" is split after "4."): the part inside goes.
@@ -847,6 +858,7 @@ object RuleEngine {
         }
       }
     }
+    t = TitleBuilder.stripRelativeDays(TitleBuilder.stripAsides(t))
     t = LEADING_FILLER.replace(t, "")
     if (kind == Kind.EVENT) {
       t = INVITE_FILLER.replace(t, "")

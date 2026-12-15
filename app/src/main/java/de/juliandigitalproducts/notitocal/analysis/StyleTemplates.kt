@@ -231,6 +231,18 @@ Style instruction:
    * description (the rules use it as notes), only the style's own lines stay – "Keep message text" off.
    * Deterministic and applied once, when the entry is made.
    */
+  private val MEETING_WORD = rx(
+    """\b(?:meeting|besprechung|sitzung|konferenz|telko|call|videocall|webinar|jour\s+fixe|stand-?up|zoom|teams|webex|interview|réunion|reunión|riunione|reunião|spotkanie|встреча|toplantı)\b""",
+  )
+
+  /** An online or group meeting: the "Focus block" line of the focus style does not fit it (Erkennung 15.12.2026). */
+  internal fun isMeeting(d: Detection): Boolean = d.meetingUrl != null || MEETING_WORD.containsMatchIn(d.title)
+
+  /** The style's description pattern for [d]; the focus style leaves its "Fokuszeit" line out for meetings. */
+  private fun descriptionFormat(template: StyleTemplate, d: Detection): String =
+    if (template.id == "event_focus" && d.kind == Kind.EVENT && isMeeting(d)) template.descriptionFormat.replace("{w_focus}\n", "")
+    else template.descriptionFormat
+
   fun applyToRuleEntry(d: Detection, eventId: String, taskId: String, language: String, withMessage: Boolean): Detection {
     if (!ruleMade(d)) return d
     val template = when (d.kind) {
@@ -243,7 +255,7 @@ Style instruction:
     fun fill(pattern: String) = render(template, pattern, language, d.title, notes, d.location, whenText)
     return d.copy(
       title = fill(template.titleFormat).ifBlank { d.title },
-      description = fill(template.descriptionFormat),
+      description = fill(descriptionFormat(template, d)),
       messageFreeDescription = !withMessage,
     )
   }
@@ -260,20 +272,42 @@ Style instruction:
       Kind.TASK -> task(taskId)
       else -> return updated.description
     }
-    fun rawTitle(t: String): String {
-      var prefix = template.titleFormat.substringBefore("{title}")
-      StyleSamples.words(language).forEach { (k, w) -> prefix = prefix.replace("{$k}", w) }
-      return if (prefix.isNotBlank()) t.removePrefix(prefix) else t
-    }
-    fun styleLines(d: Detection) =
-      render(template, template.descriptionFormat, language, rawTitle(d.title), "", d.location, whenLabel(d, language)).lines().filter { it.isNotBlank() }
-    val oldLines = styleLines(old)
-    val newLines = styleLines(updated)
+    val oldLines = styleLines(template, old, language)
+    val newLines = styleLines(template, updated, language)
     if (oldLines == newLines) return updated.description
     val rest = updated.description.lines().toMutableList()
     // The style's lines stand at the top of the description: take the old ones off there, put the new ones in.
     oldLines.forEach { line -> if (rest.firstOrNull() == line) rest.removeAt(0) }
     return (newLines + rest).joinToString("\n").trim()
+  }
+
+  private fun rawTitle(template: StyleTemplate, t: String, language: String): String {
+    var prefix = template.titleFormat.substringBefore("{title}")
+    StyleSamples.words(language).forEach { (k, w) -> prefix = prefix.replace("{$k}", w) }
+    return if (prefix.isNotBlank()) t.removePrefix(prefix) else t
+  }
+
+  /** The lines a style writes itself at the top of the description ("📍 …", "🕒 …"), without the notes. */
+  private fun styleLines(template: StyleTemplate, d: Detection, language: String) =
+    render(template, descriptionFormat(template, d), language, rawTitle(template, d.title, language), "", d.location, whenLabel(d, language))
+      .lines().filter { it.isNotBlank() }
+
+  /**
+   * [old]'s description with [block] inserted right below the style's own lines (a meeting link sent after the
+   * appointment), so the block stands on top of the notes and [restyle] still finds the style's lines at the top.
+   */
+  fun insertNotes(old: Detection, block: String, eventId: String, taskId: String, language: String): String {
+    val lines = old.description.lines()
+    var head = 0
+    if (ruleMade(old)) {
+      val template = when (old.kind) {
+        Kind.EVENT -> event(eventId)
+        Kind.TASK -> task(taskId)
+        else -> null
+      }
+      template?.let { t -> styleLines(t, old, language).forEach { line -> if (lines.getOrNull(head) == line) head++ } }
+    }
+    return (lines.take(head) + block.lines() + lines.drop(head)).joinToString("\n").trim()
   }
 
   private fun template(

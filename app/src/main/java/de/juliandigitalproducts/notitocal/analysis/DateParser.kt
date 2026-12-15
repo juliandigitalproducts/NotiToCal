@@ -186,7 +186,7 @@ object DateParser {
   /** At least two different English function words and none of the other supported languages. */
   internal fun looksEnglish(text: String): Boolean =
     ENGLISH_WORDS.findAll(text).map { it.value.lowercase() }.distinct().count() >= 2 && !NON_ENGLISH_WORDS.containsMatchIn(text)
-  private val DAY_MONTH = rx("""\b(\d{1,2})(?:\.|st|nd|rd|th|er|º|°|-?го|-?е)?\s*(?:de\s+|of\s+)?($monthAlt)\b\.?(?:\s*,?\s*(?:de\s+)?(\d{4}))?""")
+  private val DAY_MONTH = rx("""\b(\d{1,2})(?:\.|st|nd|rd|th|er|º|°|-?го|-?е)?\s*(?:de\s+|of\s+)?($monthAlt)\b\.{0,2}(?:\s*,?\s*(?:de\s+)?(\d{4}))?""")
   private val MONTH_DAY = rx("""\b($monthAlt)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:\s*,?\s*(\d{4}))?""")
   // Month only without day (e.g. "im Januar", "in January", "en janvier", "für den März", "im Januar 2027")
   private val MONTH_ONLY = rx("""\b(?:im|in|en|nel|a|w|we|em|no|в|во|für\s+(?:den)?|fuer\s+(?:den)?|den|ab|zum|ab\s+dem)\s+($monthAlt)\b(?:\s*,?\s*(\d{4}))?""")
@@ -436,6 +436,80 @@ object DateParser {
     return t
   }
 
+
+  // ---- Deadlines and asides (Erkennung 15.12.2026) ------------------------------------------------------------------
+  // "Für heute das Teammeeting ab 19:15 Uhr (weil Anmeldeschluss ist der 20.12.2026)": the deadline's date is no appointment
+  // day when the message names the day or time of the appointment elsewhere.
+
+  private const val DATE_TOKEN =
+    """(?:\d{4}-\d{2}-\d{2}|\d{1,2}\.\s?\d{1,2}\.(?:\s?\d{2,4})?|\d{1,2}\.?\s+(?:jan|feb|mär|maer|mar|apr|mai|may|jun|jul|aug|sep|okt|oct|nov|dez|dec)\p{L}*\.?(?:\s+\d{4})?)"""
+  private const val DEADLINE_NOUN =
+    """(?:bestell|anmelde|einsende|melde|annahme|redaktions|buchungs|teilnahme|abgabe|bewerbungs|zahlungs)schluss|""" +
+      """(?:abgabe|anmelde|rückmelde|zahlungs|bewerbungs)?frist|deadline|fälligkeit|fällig|gültig\s+bis|""" +
+      """(?:anmeldung|anmeldungen|rückmeldung|zahlung|bestellung|bestellungen)\s+(?:bitte\s+)?bis|bis\s+(?:zum|spätestens)|""" +
+      """spätestens(?:\s+(?:am|bis))?|order\s+by|register\s+by|registration\s+(?:closes|deadline)|rsvp\s+by|valid\s+until|due\s+(?:date|by|on)"""
+  private val DATE_TOKEN_RX = rx(DATE_TOKEN)
+  private val ASIDE_DEADLINE = rx("""(?<![\p{L}])($DEADLINE_NOUN)(?![\p{L}])[^.!?\n()]{0,30}?($DATE_TOKEN)""")
+  private val ASIDE_PAREN = rx("""\((?:weil|da|denn|wegen|because|since|as|nb|hinweis|info)\b[^)]*\)?""")
+  private val RANGE_BEFORE = rx("""\b(?:vom|von|ab|from|zwischen|between)\b[^.!?\n]{0,20}$""")
+  private val CLOCK_ANY = rx("""\b(?:[01]?\d|2[0-3])[:.][0-5]\d\b|\b(?:[01]?\d|2[0-3])\s*uhr\b|\b(?:1[0-2]|0?[1-9])\s*(?:am|pm)\b""")
+  private val DATE_ANCHOR = rx(
+    """\b(?:heute|morgen|übermorgen|today|tomorrow|tonight|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|""" +
+      """monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|$DATE_TOKEN""",
+  )
+
+  private fun blank(t: String, r: IntRange) = t.substring(0, r.first) + " ".repeat(r.last - r.first + 1) + t.substring(r.last + 1)
+
+  /** Where [text] names a deadline or an aside with a date that is not the appointment's day (empty: none, or no other day). */
+  internal fun asideRanges(text: String): List<IntRange> {
+    val ranges = mutableListOf<IntRange>()
+    ASIDE_DEADLINE.findAll(text).forEach { m ->
+      // "vom 15. bis zum 20.12." is a span of days, no deadline.
+      val noun = m.groupValues[1].lowercase()
+      if (noun.startsWith("bis") && RANGE_BEFORE.containsMatchIn(text.substring(maxOf(0, m.range.first - 25), m.range.first))) return@forEach
+      ranges += m.range
+    }
+    ASIDE_PAREN.findAll(text).forEach { m -> if (DATE_TOKEN_RX.containsMatchIn(m.value)) ranges += m.range }
+    if (ranges.isEmpty()) return ranges
+    var rest = text
+    ranges.forEach { rest = blank(rest, it) }
+    // Only when the message names the appointment's day or time elsewhere; otherwise the deadline is all there is (a task).
+    return if (DATE_ANCHOR.containsMatchIn(rest) || CLOCK_ANY.containsMatchIn(rest)) ranges else emptyList()
+  }
+
+  internal fun maskAsides(text: String): String {
+    var t = text
+    asideRanges(text).forEach { t = blank(t, it) }
+    return t
+  }
+
+  /**
+   * The deadline [text] names besides the appointment, as a line for the notes ("Anmeldeschluss: 20.12.2026"), with its
+   * day when it can be read without guessing the year. Null when there is none (or it is the only day in the message).
+   */
+  fun asideDeadline(text: String): Pair<LocalDate?, String>? {
+    val ranges = asideRanges(text)
+    if (ranges.isEmpty()) return null
+    val m = ASIDE_DEADLINE.findAll(text).firstOrNull { mm -> ranges.any { r -> mm.range.first >= r.first && mm.range.last <= r.last } } ?: return null
+    val noun = m.groupValues[1].trim().replace(Regex("""\s+"""), " ")
+    val dateText = m.groupValues[2].trim()
+    val low = noun.lowercase()
+    val german = TextLang.of(text) == TextLang.DE
+    val line = when {
+      low.endsWith("schluss") || low.endsWith("frist") || low == "deadline" || low.startsWith("fällig") ->
+        noun.replaceFirstChar { it.uppercase() } + ": " + dateText
+      low.startsWith("bis") || low.startsWith("spätestens") || low.startsWith("due") -> (if (german) "Frist" else "Deadline") + ": " + dateText
+      else -> noun.replaceFirstChar { it.uppercase() } + " " + dateText
+    }
+    val day = Regex("""^(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{2,4})$""").find(dateText)?.let { d ->
+      val y = d.groupValues[3].toInt().let { if (it < 100) 2000 + it else it }
+      runSafely { LocalDate.of(y, d.groupValues[2].toInt(), d.groupValues[1].toInt()) }.getOrNull()
+    } ?: Regex("""^(\d{4})-(\d{2})-(\d{2})$""").find(dateText)?.let { d ->
+      runSafely { LocalDate.of(d.groupValues[1].toInt(), d.groupValues[2].toInt(), d.groupValues[3].toInt()) }.getOrNull()
+    }
+    return day to line
+  }
+
   /**
    * [explicitAmPm]: am/pm was written. [explicit24h]: the writing leaves no doubt it is a 24h clock time
    * ("06:45", "6:45 Uhr"), so the afternoon heuristic must not move it.
@@ -450,7 +524,7 @@ object DateParser {
     /** The phone's time zone: a time written with another zone ("17:00 EST") is converted to it. */
     zone: ZoneId = ZoneId.systemDefault(),
   ): ParsedWhen {
-    val src = maskGreetings(foldWidth(raw.replace('\u00A0', ' '))).let { t ->
+    val src = maskAsides(maskGreetings(foldWidth(raw.replace('\u00A0', ' ')))).let { t ->
       if (RESCHEDULE.containsMatchIn(t)) {
         OLD_DATE.replace(OLD_DATE_BEFORE_NEW.replace(t) { m -> " ".repeat(m.value.length) }) { m -> " ".repeat(m.value.length) }
       } else t
@@ -602,6 +676,23 @@ object DateParser {
     for ((r, md) in HOLIDAYS) {
       // The holiday is the event's name ("Silvester feiern wir …"): it stays in the title, so its span is not kept.
       r.find(text)?.let { m -> setDate(fixYear(md.second, md.first, null), m.range); spans.remove(m.range) }
+    }
+
+    // "Für heute das Teammeeting ab 19:15 Uhr … am 24.12.": a relative day right at the clock time names the appointment's
+    // day, a date elsewhere in the message is something else (Erkennung 15.12.2026).
+    if (date != null && dateRange != null) {
+      val rel = listOfNotNull(TONIGHT.find(text), TOMORROW.find(text), TODAY.find(text), DAY_AFTER.find(text)).minByOrNull { it.range.first }
+      if (rel != null) {
+        val absRange = dateRange!!
+        val clocks = CLOCK_ANY.findAll(text).filter { c -> spans.none { s -> c.range.first <= s.last && s.first <= c.range.last } }.toList()
+        fun gap(a: IntRange, b: IntRange) = if (a.last < b.first) b.first - a.last else if (b.last < a.first) a.first - b.last else 0
+        val relGap = clocks.minOfOrNull { gap(rel.range, it.range) }
+        val absGap = clocks.minOfOrNull { gap(absRange, it.range) }
+        if (relGap != null && absGap != null && relGap <= 25 && relGap < absGap) {
+          date = null
+          dateRange = null
+        }
+      }
     }
 
     // 2) Relative dates.
