@@ -5,6 +5,8 @@ package de.juliandigitalproducts.notitocal
 
 import de.juliandigitalproducts.notitocal.analysis.DateParser
 import de.juliandigitalproducts.notitocal.analysis.RuleEngine
+import de.juliandigitalproducts.notitocal.capture.BridgeScript
+import de.juliandigitalproducts.notitocal.capture.TelegramBridgeExporter
 import de.juliandigitalproducts.notitocal.data.BackupCrypto
 import de.juliandigitalproducts.notitocal.model.Detection
 import de.juliandigitalproducts.notitocal.model.Kind
@@ -102,48 +104,45 @@ class ReviewFixesTest {
     assertEquals("Wichtiger Termin", DuplicateMatcher.stripMarkerAndSystem(textWithAsciiMarker))
   }
 
-  // A1/B3: Telegram Bridge script asset existence, security, optional token, and multi-language compilation
+  // A1/B3: Telegram Bridge script: one template plus texts per language, security, optional token, multi-language compilation
   @Test fun telegramBridgeAssetIntegrity() {
-    val assetFile = java.io.File("src/main/assets/notitocal_telegram_bridge.py").let {
-      if (it.exists()) it else java.io.File("app/src/main/assets/notitocal_telegram_bridge.py")
-    }
-    assertTrue("Asset notitocal_telegram_bridge.py must exist", assetFile.exists())
-    val content = assetFile.readText()
-    assertTrue("Asset must support Authorization header", content.contains("Authorization"))
-    assertTrue("Asset must check Bearer token", content.contains("Bearer"))
-    assertTrue("Asset must bind to 127.0.0.1 by default", content.contains("127.0.0.1"))
-    assertTrue("Asset must have --lan option", content.contains("--lan"))
-    assertTrue("Asset must support optional token via --require-token", content.contains("--require-token"))
-
-    // Verify root copy is removed
+    val assets = java.io.File("src/main/assets").let { if (it.isDirectory) it else java.io.File("app/src/main/assets") }
+    val template = java.io.File(assets, BridgeScript.TEMPLATE_ASSET)
+    assertTrue("Bridge template must exist", template.isFile)
+    // Only one copy of the script code: no generated copies per language, none in the repository root.
+    assertFalse("No generated bridge_scripts copies", java.io.File(assets, "bridge_scripts").exists())
+    assertFalse("No generated script copy in assets", java.io.File(assets, "notitocal_telegram_bridge.py").exists())
     val rootFile = java.io.File("../notitocal_telegram_bridge.py").let {
       if (it.exists()) it else java.io.File("notitocal_telegram_bridge.py")
     }
     assertFalse("Root notitocal_telegram_bridge.py must not exist", rootFile.exists())
 
-    // Verify Python compiles cleanly
-    val proc = ProcessBuilder("python3", "-m", "py_compile", assetFile.absolutePath)
-      .redirectErrorStream(true)
-      .start()
-    val exitCode = proc.waitFor()
-    assertEquals("python3 -m py_compile must succeed", 0, exitCode)
+    val strings = TelegramBridgeExporter.SUPPORTED_LANGUAGES.associate { lang ->
+      val f = java.io.File(assets, BridgeScript.stringsAsset(lang.code))
+      assertTrue("Texts for '${lang.code}' must exist: ${f.path}", f.isFile)
+      lang.code to BridgeScript.parseStrings(f.readText())
+    }
+    val keys = strings.getValue("en").keys
+    strings.forEach { (code, s) -> assertEquals("Texts for '$code' must have the same keys as English", keys, s.keys) }
 
-    // Verify all 11 localized scripts exist and compile cleanly
-    val baseDir = assetFile.parentFile
-    val localizedDir = java.io.File(baseDir, "bridge_scripts")
-    assertTrue("bridge_scripts directory must exist in assets", localizedDir.isDirectory)
-    val locales = listOf("de", "en", "es", "fr", "it", "ja", "pl", "pt", "ru", "tr", "zh")
-    for (loc in locales) {
-      val locFile = java.io.File(localizedDir, "notitocal_telegram_bridge_$loc.py")
-      assertTrue("Localized script for '$loc' must exist: ${locFile.path}", locFile.isFile)
-      val locContent = locFile.readText()
-      assertTrue("Localized script '$loc' must support --require-token", locContent.contains("--require-token"))
-
-      val locProc = ProcessBuilder("python3", "-m", "py_compile", locFile.absolutePath)
-        .redirectErrorStream(true)
-        .start()
-      val locExit = locProc.waitFor()
-      assertEquals("Localized script '$loc' must compile cleanly", 0, locExit)
+    val out = kotlin.io.path.createTempDirectory("bridge").toFile()
+    try {
+      val scripts = TelegramBridgeExporter.SUPPORTED_LANGUAGES.map { it.code to it.scriptName } + ("de" to TelegramBridgeExporter.SCRIPT_FILE_NAME)
+      for ((code, name) in scripts) {
+        val content = BridgeScript.render(template.readText(), strings.getValue(code), name)
+        assertTrue("$name must support Authorization header", content.contains("Authorization"))
+        assertTrue("$name must check Bearer token", content.contains("Bearer"))
+        assertTrue("$name must bind to 127.0.0.1 by default", content.contains("127.0.0.1"))
+        assertTrue("$name must have --lan option", content.contains("--lan"))
+        assertTrue("$name must support optional token via --require-token", content.contains("--require-token"))
+        assertTrue("$name must name itself in the usage", content.contains("python3 $name"))
+        assertFalse("$name must have no placeholder left", content.contains("{{"))
+        val file = java.io.File(out, "$code-$name").apply { writeText(content) }
+        val proc = ProcessBuilder("python3", "-m", "py_compile", file.absolutePath).redirectErrorStream(true).start()
+        assertEquals("$name ($code) must compile cleanly", 0, proc.waitFor())
+      }
+    } finally {
+      out.deleteRecursively()
     }
   }
 

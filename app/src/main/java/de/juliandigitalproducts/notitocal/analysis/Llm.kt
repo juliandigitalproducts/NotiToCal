@@ -6,6 +6,7 @@ package de.juliandigitalproducts.notitocal.analysis
 import android.content.Context
 import android.util.Base64
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
+import com.google.mediapipe.tasks.genai.llminference.LlmInferenceSession
 import de.juliandigitalproducts.notitocal.data.ApiStyle
 import de.juliandigitalproducts.notitocal.data.AppJson
 import de.juliandigitalproducts.notitocal.data.AppSettings
@@ -145,19 +146,22 @@ ZUSATZREGELN FÜR DATUMS-FALLBACKS UND TERMIN-UPDATES:
     val monday = today.with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY))
     val friday = today.with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.FRIDAY))
     return """
-You read one chat message and answer with one JSON object.
-kind: "EVENT" = meeting or appointment the reader attends at a date or time. "TASK" = something the reader must do or buy. "NONE" = small talk, ads or nothing to save. An announced parcel delivery day or time window is an "EVENT"; a parcel status without one is "NONE".
+You read one message from a phone and answer with one JSON object.
+kind: "EVENT" = meeting or appointment the reader will attend at a coming date or time. "TASK" = something the reader must do or buy. "NONE" = everything else: small talk, ads, cancellations, and notices about something that already happened (missed call, payment, login, delivery done). An announced parcel delivery day or time window is an "EVENT"; a parcel status without one is "NONE".
 Today is ${day(today)}. Tomorrow is ${day(today.plusDays(1))}.
-Write title and description in $language. Do not put the date into the title. location: copy a place only if it is written in the message, otherwise null. Never use the greeted person's name as location; an invitation to the sender's home without an address gets the sender's name or null.
+title: 2 to 6 words saying what it is, in $language, without date, time or phone number. location: copy a place only if it is written in the message, otherwise null. Never use the greeted person's name as location; an invitation to the sender's home without an address gets the sender's name or null.
 
 Example message: Can we meet on Monday at 12:30 at Café Luigi?
-Example answer: {"kind":"EVENT","title":"${ex[0]}","description":"${ex[0]}","date":"$monday","time":"12:30","location":"Café Luigi","confidence":0.9}
+Example answer: {"kind":"EVENT","title":"${ex[0]}","date":"$monday","time":"12:30","location":"Café Luigi","confidence":0.9}
 
 Example message: Please pay the electricity bill by Friday
-Example answer: {"kind":"TASK","title":"${ex[1]}","description":"${ex[1]}","date":"$friday","time":null,"location":null,"confidence":0.85}
+Example answer: {"kind":"TASK","title":"${ex[1]}","date":"$friday","time":null,"location":null,"confidence":0.85}
+
+Example message: You have a missed call from +44 7700 900123 today at 09:14
+Example answer: {"kind":"NONE","title":"","date":null,"time":null,"location":null,"confidence":0.9}
 
 Example message: haha ok see you
-Example answer: {"kind":"NONE","title":"","description":"","date":null,"time":null,"location":null,"confidence":0.9}
+Example answer: {"kind":"NONE","title":"","date":null,"time":null,"location":null,"confidence":0.9}
 
 ${StyleTemplates.promptBlock(eventId, taskId)}
 """.trim()
@@ -610,6 +614,7 @@ object OnDeviceLlm {
     system: String,
     user: String,
     maxTokens: Int,
+    temperature: Double,
     prefill: String = "",
     sourceKey: String = modelPath,
     hold: AutoCloseable? = null,
@@ -638,7 +643,7 @@ object OnDeviceLlm {
         }
         try {
           // Byte-level models (Qwen) on MediaPipe may answer in their byte alphabet ("Ãľ" for "Ü").
-          TextNormalizer.fixEncoding(prefill + engine!!.generateResponse(format(template, system, user) + prefill))
+          TextNormalizer.fixEncoding(prefill + generate(engine!!, format(template, system, user) + prefill, temperature))
         } finally {
           if (releaseRequested) {
             releaseRequested = false
@@ -647,6 +652,22 @@ object OnDeviceLlm {
         }
       }
     }.also { scheduleIdleRelease() }
+
+  /**
+   * One request in its own session. Without session options MediaPipe samples with temperature 0.8, and a 0.5–1.5B model
+   * then answers the same message differently each time (measured: 19 to 32 of 40 messages right); the app's setting
+   * (default 0.1) has to be passed in.
+   */
+  private fun generate(engine: LlmInference, prompt: String, temperature: Double): String {
+    val options = LlmInferenceSession.LlmInferenceSessionOptions.builder()
+      .setTopK(40)
+      .setTemperature(temperature.toFloat().coerceIn(0f, 2f))
+      .build()
+    return LlmInferenceSession.createFromOptions(engine, options).use { session ->
+      session.addQueryChunk(prompt)
+      session.generateResponse()
+    }
+  }
 
   fun isLoaded(modelPath: String) = engine != null && (loadedPath == modelPath || loadedKey == modelPath)
 

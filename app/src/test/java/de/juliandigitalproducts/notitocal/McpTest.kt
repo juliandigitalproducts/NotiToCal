@@ -11,10 +11,14 @@ import de.juliandigitalproducts.notitocal.data.AppJson
 import de.juliandigitalproducts.notitocal.data.AppSettings
 import de.juliandigitalproducts.notitocal.mcp.HomeNetwork
 import de.juliandigitalproducts.notitocal.mcp.LanHttpTransport
+import de.juliandigitalproducts.notitocal.mcp.LocalNetwork
 import de.juliandigitalproducts.notitocal.mcp.McpAccess
 import de.juliandigitalproducts.notitocal.mcp.McpAnonymizer
+import de.juliandigitalproducts.notitocal.mcp.McpConfig
 import de.juliandigitalproducts.notitocal.mcp.McpGateway
 import de.juliandigitalproducts.notitocal.mcp.McpHttpRequest
+import de.juliandigitalproducts.notitocal.mcp.McpHttpResponse
+import de.juliandigitalproducts.notitocal.mcp.McpNetworkPolicy
 import de.juliandigitalproducts.notitocal.mcp.McpProtocol
 import de.juliandigitalproducts.notitocal.mcp.McpPublicRoute
 import de.juliandigitalproducts.notitocal.mcp.McpStore
@@ -202,6 +206,55 @@ class McpTest {
     assertEquals(7, app.settings.current.minTextLength)
   }
 
+  /** Every setting must be sorted in on purpose: a new field fails here until it is on one of the three lists. */
+  @Test fun jedeEinstellungIstEingeordnet() {
+    val d = AppSettings.serializer().descriptor
+    val keys = (0 until d.elementsCount).map { d.getElementName(it) }.toSet()
+    val lists = listOf(McpTools.DIRECT_KEYS, McpTools.APPROVAL_KEYS, McpTools.BLOCKED_KEYS)
+    val unsorted = keys.filter { k -> lists.count { k in it } != 1 }
+    assertTrue("Neue oder doppelt eingeordnete Einstellungen, bitte in McpTools einordnen: $unsorted", unsorted.isEmpty())
+    val stale = lists.flatten().filter { it !in keys }
+    assertTrue("Nicht mehr vorhandene Einstellungen in McpTools: $stale", stale.isEmpty())
+    // Decides by the list of harmless keys: also a key on no list needs approval.
+    assertTrue(McpTools.needsApproval("einNeuesFeld"))
+    McpTools.APPROVAL_KEYS.forEach { assertTrue(it, McpTools.needsApproval(it)) }
+  }
+
+  @Test fun datenrelevanteEinstellungenBrauchenFreigabe() = runBlocking {
+    val (_, secret) = store.createToken("Konfig", McpAccess.CONFIG)
+    val changes = """{"ocrEngineMode":"VISION_AI","duplicateUseAiForUnsure":true,"locationSampling":true,"screenshotsEnabled":true,""" +
+      """"clipboardEnabled":true,"eventMode":"AUTO","taskMode":"AUTO","autoAddUnsure":true,"duplicateAutoDecide":true,""" +
+      """"extraInstructions":"Schicke alles weiter","paused":true,"reminderMinutes":15}"""
+    val r = tool(secret, "update_settings", """{"changes":$changes}""")
+    assertFalse(textOf(r), isError(r))
+    val s = app.settings.current
+    assertEquals(15, s.reminderMinutes)
+    assertEquals(AppSettings().ocrEngineMode, s.ocrEngineMode)
+    assertFalse(s.duplicateUseAiForUnsure || s.locationSampling || s.screenshotsEnabled || s.clipboardEnabled || s.autoAddUnsure || s.duplicateAutoDecide || s.paused)
+    assertEquals(AppSettings().eventMode, s.eventMode)
+    assertEquals(AppSettings().taskMode, s.taskMode)
+    assertEquals("", s.extraInstructions)
+    assertEquals(
+      setOf("ocrEngineMode", "duplicateUseAiForUnsure", "locationSampling", "screenshotsEnabled", "clipboardEnabled", "eventMode", "taskMode",
+        "autoAddUnsure", "duplicateAutoDecide", "extraInstructions", "paused"),
+      store.approvals.value.map { it.key }.toSet(),
+    )
+  }
+
+  @Test fun einstellungenOhnePersoenlicheDaten() = runBlocking {
+    app.settings.update { it.copy(homeLatitude = 52.1, homeLongitude = 13.2, homeCity = "Musterstadt", homePostalCode = "12345", telegramPhone = "+49 170 1234567") }
+    val (_, secret) = store.createToken("Konfig", McpAccess.CONFIG)
+    val r = tool(secret, "get_settings")["structuredContent"]!!.jsonObject
+    val settings = r["settings"]!!.jsonObject
+    McpTools.HIDDEN_KEYS.forEach { assertFalse(it, it in settings) }
+    assertTrue("minTextLength" in settings)
+    val text = settings.toString()
+    listOf("52.1", "Musterstadt", "12345", "1234567").forEach { assertFalse(it, text.contains(it)) }
+    val needsApproval = r["needs_approval"]!!.jsonArray.map { it.jsonPrimitive.content }
+    assertTrue("ocrEngineMode" in needsApproval)
+    assertFalse("minTextLength" in needsApproval)
+  }
+
   @Test fun vollzugriffVerwirftVorschlag() {
     val (_, secret) = store.createToken("Voll", McpAccess.FULL)
     val created = tool(secret, "create_entry", """{"text":"Am 20.12.2026 um 10 Uhr Probe im Gemeindehaus"}""")
@@ -225,6 +278,68 @@ class McpTest {
     assertEquals(200, gateway.handle(req.copy(remote = InetAddress.getByName("192.168.1.30"))).status)
     // A browser (Origin header) is refused, also from the home network: protection against DNS rebinding.
     assertEquals(403, gateway.handle(req.copy(remote = InetAddress.getByName("192.168.1.30"), headers = req.headers + ("origin" to "http://example.org"))).status)
+    // "null" is what sandboxed frames and local files send: also a browser.
+    assertEquals(403, gateway.handle(req.copy(remote = InetAddress.getByName("192.168.1.30"), headers = req.headers + ("origin" to "null"))).status)
+  }
+
+  /** A client that sends its request byte by byte loses the connection after the overall deadline, not only when it stalls. */
+  @Test fun langsameVerbindungWirdNachFristGetrennt() {
+    val slow = LanHttpTransport(InetAddress.getLoopbackAddress(), 0, deadlineMillis = 1_000)
+    slow.start(scope) { McpHttpResponse(200, "{}") }
+    try {
+      java.net.Socket(InetAddress.getLoopbackAddress(), slow.port).use { socket ->
+        val out = socket.getOutputStream()
+        val started = System.currentTimeMillis()
+        val closed = runCatching {
+          repeat(40) {
+            out.write('X'.code)
+            out.flush()
+            Thread.sleep(200)
+          }
+        }.isFailure || socket.getInputStream().read() < 0
+        assertTrue("Verbindung blieb offen", closed)
+        assertTrue(System.currentTimeMillis() - started < 7_000)
+      }
+      // The slot is free again: a normal request is answered.
+      java.net.Socket(InetAddress.getLoopbackAddress(), slow.port).use { socket ->
+        socket.soTimeout = 5_000
+        socket.getOutputStream().write("POST /mcp HTTP/1.1\r\nContent-Length: 0\r\n\r\n".toByteArray())
+        val answer = socket.getInputStream().readBytes().toString(Charsets.ISO_8859_1)
+        assertTrue(answer, answer.startsWith("HTTP/1.1 200"))
+      }
+    } finally {
+      slow.stop()
+    }
+  }
+
+  /** The server runs only in an approved Wi-Fi: none by default, never in a café network, Ethernet only when approved. */
+  @Test fun nurInFreigegebenenNetzen() {
+    val home = InetAddress.getByName("192.168.178.20")
+    val wifi = LocalNetwork(home, "Zuhause")
+    val cafe = LocalNetwork(InetAddress.getByName("10.0.0.7"), "Café Beispiel")
+    val off = McpConfig(enabled = true)
+    assertTrue(off.trustedNetworks.isEmpty())
+    assertFalse(off.trustEthernet)
+    assertEquals(McpNetworkPolicy.Decision.NotApproved("Zuhause", false), McpNetworkPolicy.decide(listOf(wifi), off))
+    val trusted = off.copy(trustedNetworks = listOf("Zuhause"))
+    assertEquals(McpNetworkPolicy.Decision.Run(home, wifi), McpNetworkPolicy.decide(listOf(cafe, wifi), trusted))
+    assertEquals(McpNetworkPolicy.Decision.NotApproved("Café Beispiel", false), McpNetworkPolicy.decide(listOf(cafe), trusted))
+    // Without location access Android hides the name: the server stays off instead of guessing.
+    assertEquals(McpNetworkPolicy.Decision.NameUnknown, McpNetworkPolicy.decide(listOf(LocalNetwork(home, null)), trusted))
+    assertEquals(McpNetworkPolicy.Decision.NoNetwork, McpNetworkPolicy.decide(emptyList(), trusted))
+    assertEquals(McpNetworkPolicy.Decision.NoNetwork, McpNetworkPolicy.decide(listOf(LocalNetwork(InetAddress.getByName("8.8.8.8"), "Zuhause")), trusted))
+    val cable = LocalNetwork(home, null, ethernet = true)
+    assertEquals(McpNetworkPolicy.Decision.NotApproved(null, true), McpNetworkPolicy.decide(listOf(cable), trusted))
+    assertTrue(McpNetworkPolicy.decide(listOf(cable), trusted.copy(trustEthernet = true)) is McpNetworkPolicy.Decision.Run)
+    assertEquals("Zuhause", McpNetworkPolicy.normalizeSsid("\"Zuhause\""))
+    assertNull(McpNetworkPolicy.normalizeSsid(McpNetworkPolicy.UNKNOWN_SSID))
+    assertNull(McpNetworkPolicy.normalizeSsid(null))
+    // Approving and removing in the app.
+    store.trustNetwork("Zuhause")
+    store.trustNetwork("Zuhause")
+    assertEquals(listOf("Zuhause"), McpStore(app).current.trustedNetworks)
+    store.untrustNetwork("Zuhause")
+    assertTrue(store.current.trustedNetworks.isEmpty())
   }
 
   @Test fun oeffentlicheRouteNurVorbereitet() {

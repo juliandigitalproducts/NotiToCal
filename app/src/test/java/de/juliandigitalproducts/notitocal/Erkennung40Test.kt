@@ -60,7 +60,7 @@ import java.util.TimeZone
  * - `ondevice-medium` / `ondevice-modell`: Engine "On-Device" mit dem in der App empfohlenen Qwen 2.5 1.5B Instruct.
  *   Der einzige Ersatz: statt MediaPipe (läuft nur auf Android) erzeugt Ollama die Antwort – dasselbe Grundmodell,
  *   aber GGUF Q4_K_M statt der .task-Datei q8, mit dem Qwen-Chat-Template der App (per Reflection aus OnDeviceLlm),
- *   demselben Prefill und den MediaPipe-Sampling-Standardwerten (topK 40, topP 1, Temperatur 0.8, Seed 0).
+ *   demselben Prefill und dem Sampling der App (topK 40, Temperatur aus den Einstellungen), Seed 0.
  *   `ondevice-medium` = App-Standardmodus MEDIUM, `ondevice-modell` = jede Nachricht geht ans Modell (THOROUGH).
  * - `prompt-voll`: Engine Cloud/LAN mit dem vollen System-Prompt der App über den echten [CloudLlmClient] (Provider
  *   Ollama, wie auch der eigene Server im Ollama-Modus) – Beispielmodell [VOLL_MODELL], kein App-Standard.
@@ -246,7 +246,7 @@ class Erkennung40Test {
     return m.invoke(OnDeviceLlm, template, system, user) as String
   }
 
-  /** OnDeviceLlm.complete mit Ollama statt MediaPipe: gleicher Prompt-Text, gleiches Prefill, MediaPipe-Sampling. */
+  /** OnDeviceLlm.complete mit Ollama statt MediaPipe: gleicher Prompt-Text, gleiches Prefill, gleiches Sampling. */
   private fun onDeviceModell(s: AppSettings) = Modell { system, user, prefill ->
     val prompt = appTemplate(s.onDeviceTemplate, system, user) + prefill
     val body = buildJsonObject {
@@ -255,7 +255,7 @@ class Erkennung40Test {
       put("raw", true)
       put("stream", false)
       putJsonObject("options") {
-        put("temperature", 0.8); put("top_k", 40); put("top_p", 1.0); put("seed", 0)
+        put("temperature", s.temperature); put("top_k", 40); put("top_p", 1.0); put("seed", 0)
         put("num_predict", s.maxTokens)
         put("num_ctx", maxOf(1024, s.maxTokens + 768)) // LlmInferenceOptions.setMaxTokens in OnDeviceLlm
       }

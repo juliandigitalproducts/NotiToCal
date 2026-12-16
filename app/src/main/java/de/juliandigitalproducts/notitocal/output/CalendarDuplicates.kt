@@ -472,6 +472,7 @@ object CalendarDuplicates {
         secrets = secrets,
         context = context,
         forceReprocess = forceReprocess,
+        allowAlgorithmicFallback = false,
       )
     }.getOrNull()
 

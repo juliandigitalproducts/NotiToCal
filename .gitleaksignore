@@ -10,3 +10,9 @@
 # Altlast in Historie; Wert seit 27.11.2026 nicht mehr im Code
 77f9a779e0b9e9417571967e56f1ba81bad54902:app/build.gradle.kts:passwort-zuweisung:79
 77f9a779e0b9e9417571967e56f1ba81bad54902:app/build.gradle.kts:passwort-zuweisung:81
+
+# False positives, checked 2026-12-16: translated messages under the keys CONSOLE_TOKEN / INVALID_TOKEN, no values of a token.
+8f95e0251aa48406d54f41dd6d2657cece50a278:tools/bridge/strings.json:passwort-zuweisung:282
+8f95e0251aa48406d54f41dd6d2657cece50a278:tools/bridge/strings.json:passwort-zuweisung:302
+8f95e0251aa48406d54f41dd6d2657cece50a278:tools/bridge/strings.json:passwort-zuweisung:320
+dacac581adfba7626edf3a24c982333ffa29c00f:tools/bridge/strings.json:passwort-zuweisung:36

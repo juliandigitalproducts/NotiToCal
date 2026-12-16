@@ -146,6 +146,75 @@ class Analyzer(private val context: Context, private val secrets: SecretStore) {
       return csv.split(',', '\n').map { it.trim().lowercase() }.any { it.isNotEmpty() && t.contains(it) }
     }
 
+    /**
+     * A notice about a call that did not happen ("o2 Mailbox: … hat Sie am … versucht anzurufen", "Anruf in Abwesenheit").
+     * Carriers send it as a normal SMS, so the notification category does not give it away.
+     */
+    private val MISSED_CALL_NOTICE = Regex(
+      """\b(?:anruf\s+in\s+abwesenheit|(?:verpasste[nr]?|entgangene[nr]?)\s+anruf|missed\s+(?:a\s+)?call|tried\s+to\s+(?:call|reach)\s+you|""" +
+        """hat\s+(?:sie|dich)\b[^!?\n]{0,60}?\b(?:versucht,?\s+(?:sie\s+|dich\s+)?(?:anzurufen|zu\s+erreichen)|angerufen))\b""",
+      RegexOption.IGNORE_CASE,
+    )
+
+    /** Carrier notices arrive within minutes and clocks differ a little; a callback time lies further ahead. */
+    private const val MISSED_CALL_SLACK_MINUTES = 5L
+
+    /** "Gestern um 18 Uhr war ich beim Arzt": told about afterwards, the clock time is not today's. */
+    private val TOLD_AFTERWARDS = Regex(
+      """\b(?:vor)?gestern\b[^.!?\n]*\b(?:war|waren|warst)\b|\b(?:war|waren|warst)\b[^.!?\n]*\b(?:vor)?gestern\b|""" +
+        """\b(?:yesterday|last\s+night)\b[^.!?\n]*\b(?:was|were)\b|\b(?:was|were)\b[^.!?\n]*\b(?:yesterday|last\s+night)\b""",
+      RegexOption.IGNORE_CASE,
+    )
+    /** A coming day, a date or a question next to the look back: then the message may well propose something. */
+    private val LOOKS_AHEAD = Regex(
+      """\?|\b(?:heute|morgen|übermorgen|nächste[nrs]?|today|tonight|tomorrow|next)\b|""" +
+        """\b(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|wochenende|monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend)s?\b|""" +
+        """\b\d{1,2}\.\s?(?:\d{1,2}\b|(?:januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)\b)|\b\d{1,2}/\d{1,2}\b|""" +
+        """\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b""",
+      RegexOption.IGNORE_CASE,
+    )
+
+    /** "Unsere Hotline ist Montag bis Freitag von 9 bis 17 Uhr erreichbar": hours of a business, nobody's appointment. */
+    private val OPENING_HOURS = Regex(
+      """\b(?:öffnungszeiten|opening\s+hours)\b[^!?\n]{0,60}\b\d{1,2}(?::\d{2})?\s*(?:uhr|am|pm)?\s*(?:bis|-|–|to)\s*\d|""" +
+        """\bhotline\b[^!?\n]{0,80}\b(?:erreichbar|geöffnet|besetzt|available|open)\b|\b(?:montags?|mo\.?)\s*(?:bis|-|–)\s*(?:freitags?|samstags?|fr\.?|sa\.?)\b[^!?\n]{0,60}\b(?:geöffnet|erreichbar)\b|""" +
+        """\b(?:monday|mon)\s*(?:to|-|–)\s*(?:friday|saturday|fri|sat)\b[^!?\n]{0,60}\b(?:open|available)\b|""" +
+        """\b(?:open|available)\s+(?:from\s+)?(?:monday|mon)\s*(?:to|-|–)\s*(?:friday|saturday|fri|sat)\b""",
+      RegexOption.IGNORE_CASE,
+    )
+    /** Says that something was done: a time stamp next to it belongs to that, even with a word like "Skiurlaub" in the text. */
+    private val DONE_NOTICE = Regex("""\b(?:hinzugefügt|added\s+you)\b""", RegexOption.IGNORE_CASE)
+    private val OWN_APPOINTMENT = Regex("""termin|appointment|gebucht|booked|reserv""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Why the clock time in [text] is no coming appointment, or null. Checked for every engine: models report these as
+     * events too.
+     */
+    private fun notComing(d: Detection, text: String, s: AppSettings, start: LocalDateTime, now: LocalDateTime): Outcome? {
+      // The time of a missed call. Checked on the start: an hour-long default end would still lie ahead.
+      if (!start.isAfter(now.plusMinutes(MISSED_CALL_SLACK_MINUTES)) && MISSED_CALL_NOTICE.containsMatchIn(text)) {
+        return Outcome(d, Decision.IGNORE, "missed call notice", Why.PAST)
+      }
+      if (TOLD_AFTERWARDS.containsMatchIn(text) && !LOOKS_AHEAD.containsMatchIn(text)) {
+        return Outcome(d, Decision.IGNORE, "told about afterwards", Why.PAST)
+      }
+      if (OPENING_HOURS.containsMatchIn(text) && !OWN_APPOINTMENT.containsMatchIn(text)) {
+        return Outcome(d, Decision.IGNORE, "opening hours", Why.NOTHING)
+      }
+      // "Your card was used at 9:58": one clock time that has already passed, no end and no word for an appointment is the time stamp of a notice.
+      if (s.ignorePast && !d.allDay && d.start?.contains('T') == true && start.isBefore(now) &&
+        (RuleEngine.scores(text).eventNoun < 0.35 || DONE_NOTICE.containsMatchIn(text))
+      ) {
+        val w = DateParser.parse(TextNormalizer.normalize(text), now)
+        if (w.time != null && !w.vagueTime && w.endTime == null && w.endDate == null && w.durationMinutes == null &&
+          start.toLocalTime() == w.time
+        ) {
+          return Outcome(d, Decision.IGNORE, "time stamp of a notice", Why.PAST)
+        }
+      }
+      return null
+    }
+
     /** Strictness rules: decides whether a detection is added automatically, needs confirmation or is ignored. */
     fun decide(input: Detection, text: String, s: AppSettings, now: LocalDateTime = LocalDateTime.now()): Outcome {
       var d = input
@@ -154,6 +223,7 @@ class Analyzer(private val context: Context, private val secrets: SecretStore) {
 
       if (d.kind == Kind.EVENT) {
         val start = d.startDateTime()
+        if (start != null) notComing(d, text, s, start, now)?.let { return it }
         val noTime = s.requireTimeForEvents && (d.allDay || d.start?.contains('T') != true)
         val address = if (s.addressSuggestions && (start == null || noTime)) RuleEngine.fullAddress(d.location.orEmpty()) else null
         when {

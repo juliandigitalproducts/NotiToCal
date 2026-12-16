@@ -516,6 +516,10 @@ object DateParser {
    */
   private data class TimeHit(val range: IntRange, val time: LocalTime, val explicitAmPm: Boolean, val explicit24h: Boolean = false)
 
+  private val STARTS_NOW = rx(
+    """\b(?:startet|beginnt|geht)\s+(?:jetzt|gerade|los)\b|\bjetzt\s+(?:gleich\s+)?(?:los|startet|beginnt)\b|\b(?:starts?|starting|begins?|beginning)\s+(?:right\s+)?now\b""",
+  )
+
   fun parse(
     raw: String,
     now: LocalDateTime,
@@ -1135,8 +1139,10 @@ object DateParser {
 
     val dateExplicit = date != null
     if (date == null && time != null && !vague) {
-      // Only a clock time: today if it is still ahead, otherwise tomorrow.
-      date = if (time.isAfter(now.toLocalTime())) today else today.plusDays(1)
+      // Only a clock time: today if it is still ahead, otherwise tomorrow. "Meeting startet jetzt, 10:00" read at 10:05
+      // is the one that has just begun.
+      val justBegun = STARTS_NOW.containsMatchIn(text) && ChronoUnit.MINUTES.between(time, now.toLocalTime()) in 0..60
+      date = if (time.isAfter(now.toLocalTime()) || justBegun) today else today.plusDays(1)
     }
 
     val deadline = dateRange?.let { r ->

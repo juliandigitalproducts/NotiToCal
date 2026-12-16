@@ -126,6 +126,8 @@ object PipelineB {
     secrets: SecretStore? = null,
     context: Context? = null,
     forceReprocess: Boolean = false,
+    /** False for "check with AI": without a model's answer there is no result, the rules must not pose as the AI. */
+    allowAlgorithmicFallback: Boolean = true,
   ): PipelineBResult = withContext(Dispatchers.IO) {
     if (candidateEvents.isEmpty()) return@withContext PipelineBResult(totalChecked = 0)
 
@@ -133,12 +135,25 @@ object PipelineB {
       executeAi(candidateEvents, userHistory, nearbyCandidates, settings, secrets, context, forceReprocess)
     }.getOrNull()
 
-    if (aiResult != null && aiResult.mergeGroups.isNotEmpty()) {
-      return@withContext aiResult
+    val valid = aiResult?.let { onlyKnownEvents(it, candidateEvents) }
+    if (valid != null && valid.mergeGroups.isNotEmpty()) {
+      return@withContext valid
     }
+    if (!allowAlgorithmicFallback) return@withContext PipelineBResult(totalChecked = candidateEvents.size)
 
     // High-precision algorithmic merge fallback
     return@withContext processAlgorithmic(candidateEvents, userHistory, nearbyCandidates, settings)
+  }
+
+  /** Keeps only groups of at least two events that were really asked about (small models copy the ids of the schema). */
+  internal fun onlyKnownEvents(result: PipelineBResult, candidates: List<CandidateEvent>): PipelineBResult {
+    val known = candidates.map { it.id }.toSet()
+    return result.copy(
+      mergeGroups = result.mergeGroups.filter { g ->
+        g.sourceEventIds.toSet().size >= 2 && known.containsAll(g.sourceEventIds) && g.primaryKeepId in g.sourceEventIds &&
+          g.sourceEventIds.containsAll(g.idsToDelete)
+      },
+    )
   }
 
   private suspend fun executeAi(

@@ -19,35 +19,39 @@ import androidx.core.content.FileProvider
 import java.io.File
 import java.util.Locale
 
-/**
- * Data class representing an available localized version of the Telethon bridge script.
- */
+/** A language the Telethon bridge script is available in; its texts are in assets/bridge/strings/<code>.json. */
 data class BridgeScriptLanguage(
   val code: String,
   val label: String,
-  val assetPath: String,
-)
+) {
+  /** The file name the script carries for this language (also written into its usage comment). */
+  val scriptName: String get() = "notitocal_telegram_bridge_$code.py"
+}
 
 /**
  * Handles exporting, downloading and sharing the Telethon Python bridge script
  * (notitocal_telegram_bridge.py) for Termux and local PC execution in every language the app ships.
+ * The script is built from one template and the chosen language's texts (see [BridgeScript]).
  */
 object TelegramBridgeExporter {
 
   const val SCRIPT_FILE_NAME = "notitocal_telegram_bridge.py"
 
+  /** Language of the script when none is chosen. */
+  private const val FALLBACK_LANGUAGE = "de"
+
   val SUPPORTED_LANGUAGES: List<BridgeScriptLanguage> = listOf(
-    BridgeScriptLanguage("de", "Deutsch", "bridge_scripts/notitocal_telegram_bridge_de.py"),
-    BridgeScriptLanguage("en", "English", "bridge_scripts/notitocal_telegram_bridge_en.py"),
-    BridgeScriptLanguage("es", "Español", "bridge_scripts/notitocal_telegram_bridge_es.py"),
-    BridgeScriptLanguage("fr", "Français", "bridge_scripts/notitocal_telegram_bridge_fr.py"),
-    BridgeScriptLanguage("it", "Italiano", "bridge_scripts/notitocal_telegram_bridge_it.py"),
-    BridgeScriptLanguage("ja", "日本語", "bridge_scripts/notitocal_telegram_bridge_ja.py"),
-    BridgeScriptLanguage("pl", "Polski", "bridge_scripts/notitocal_telegram_bridge_pl.py"),
-    BridgeScriptLanguage("pt", "Português", "bridge_scripts/notitocal_telegram_bridge_pt.py"),
-    BridgeScriptLanguage("ru", "Русский", "bridge_scripts/notitocal_telegram_bridge_ru.py"),
-    BridgeScriptLanguage("tr", "Türkçe", "bridge_scripts/notitocal_telegram_bridge_tr.py"),
-    BridgeScriptLanguage("zh", "中文（简体）", "bridge_scripts/notitocal_telegram_bridge_zh.py"),
+    BridgeScriptLanguage("de", "Deutsch"),
+    BridgeScriptLanguage("en", "English"),
+    BridgeScriptLanguage("es", "Español"),
+    BridgeScriptLanguage("fr", "Français"),
+    BridgeScriptLanguage("it", "Italiano"),
+    BridgeScriptLanguage("ja", "日本語"),
+    BridgeScriptLanguage("pl", "Polski"),
+    BridgeScriptLanguage("pt", "Português"),
+    BridgeScriptLanguage("ru", "Русский"),
+    BridgeScriptLanguage("tr", "Türkçe"),
+    BridgeScriptLanguage("zh", "中文（简体）"),
   )
 
   /**
@@ -60,19 +64,18 @@ object TelegramBridgeExporter {
   }
 
   /**
-   * Retrieves the Python script text from the app assets.
-   * If [langCode] is specified, loads the corresponding localized script from `bridge_scripts/`.
-   * Otherwise loads the canonical asset [SCRIPT_FILE_NAME].
+   * The Python script text, built from the template in the app assets.
+   * If [langCode] is a supported language, the script uses its texts and is named after it;
+   * otherwise it is the German script named [SCRIPT_FILE_NAME] (also the fallback when a language file is missing).
    */
   fun getScriptContent(context: Context, langCode: String? = null): String {
     val langMatch = langCode?.let { code -> SUPPORTED_LANGUAGES.firstOrNull { it.code == code } }
-    val primaryAsset = langMatch?.assetPath ?: SCRIPT_FILE_NAME
     return try {
-      context.assets.open(primaryAsset).bufferedReader(Charsets.UTF_8).use { it.readText() }
+      if (langMatch != null) render(context, langMatch.code, langMatch.scriptName) else render(context, FALLBACK_LANGUAGE, SCRIPT_FILE_NAME)
     } catch (e: Exception) {
-      if (primaryAsset != SCRIPT_FILE_NAME) {
+      if (langMatch != null) {
         try {
-          context.assets.open(SCRIPT_FILE_NAME).bufferedReader(Charsets.UTF_8).use { it.readText() }
+          render(context, FALLBACK_LANGUAGE, SCRIPT_FILE_NAME)
         } catch (inner: Exception) {
           throw IllegalStateException("Bridge script '$SCRIPT_FILE_NAME' not found: ${inner.message}", inner)
         }
@@ -80,6 +83,11 @@ object TelegramBridgeExporter {
         throw IllegalStateException("Bridge script '$SCRIPT_FILE_NAME' not found: ${e.message}", e)
       }
     }
+  }
+
+  private fun render(context: Context, code: String, scriptName: String): String {
+    fun asset(path: String) = context.assets.open(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
+    return BridgeScript.render(asset(BridgeScript.TEMPLATE_ASSET), BridgeScript.parseStrings(asset(BridgeScript.stringsAsset(code))), scriptName)
   }
 
   /**

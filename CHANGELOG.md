@@ -1,227 +1,290 @@
+## 0.1.13
+
+The app is the same as 0.1.12, which was not published on GitHub. This release also brings the README in English.
+Everything that is new since 0.1.11:
+
+
+### Fewer wrong appointments
+- **Missed calls stay out of your calendar.** A text from your voicemail ("… tried to call you at 18:32") is no longer
+  added as an appointment.
+- **Notifications about something that already happened** are no longer mistaken for appointments, for example "Your
+  card was used at 9:58" or "Julian added you to a group at 10:03".
+- **Stories about yesterday** ("Yesterday at 6pm I was at the dentist") no longer create an appointment for today.
+- **Opening hours and hotline times** ("Open Monday to Friday, 9 to 5") no longer create an appointment.
+- Fewer suggestions from sales messages like "20% off all coats until Sunday" in German.
+- A phone number in a title stays in the title, instead of leaving you with "Call with" and no one.
+
+### Other fixes
+- **Invitations to eat at someone's place** ("Dinner at ours on Friday at 7pm") are suggested again.
+- **A meeting that is starting now** ("Meeting starts now, 10:00") is put on today instead of tomorrow.
+- **The AI duplicate check only says "duplicate" when the AI did.** Before, appointments could be marked as sure
+  duplicates and offered for merging without any answer from a model.
+
+### On-device AI
+- **Much more reliable results.** The model on your phone no longer answers at random: the same message now gets the
+  same kind of answer, with far fewer made-up titles. It also answers faster.
+- **It asks when in doubt.** If only the model is sure that something is an appointment, NotiToCal suggests it instead
+  of adding it automatically.
+
+### AI access in your home network
+- **You choose the Wi-Fi networks.** AI access only runs in networks you have allowed under Settings › AI access, so it
+  stays off in a hotel or café.
+- **More changes wait for your approval.** An assistant can adjust times, thresholds and the display on its own.
+  Everything else, such as automatic adding or location recording, waits until you approve it. Assistants no longer see
+  your home location, mail accounts or phone number in the settings.
+- AI access stays responsive when another device on the network opens very slow connections.
+
+### Other
+- The app is a little smaller.
+
+## 0.1.12
+
+### Fewer wrong appointments
+- **Missed calls stay out of your calendar.** A text from your voicemail ("… tried to call you at 18:32") is no longer
+  added as an appointment.
+- **Notifications about something that already happened** are no longer mistaken for appointments, for example "Your
+  card was used at 9:58" or "Julian added you to a group at 10:03".
+- **Stories about yesterday** ("Yesterday at 6pm I was at the dentist") no longer create an appointment for today.
+- **Opening hours and hotline times** ("Open Monday to Friday, 9 to 5") no longer create an appointment.
+- Fewer suggestions from sales messages like "20% off all coats until Sunday" in German.
+- A phone number in a title stays in the title, instead of leaving you with "Call with" and no one.
+
+### Other fixes
+- **Invitations to eat at someone's place** ("Dinner at ours on Friday at 7pm") are suggested again.
+- **A meeting that is starting now** ("Meeting starts now, 10:00") is put on today instead of tomorrow.
+- **The AI duplicate check only says "duplicate" when the AI did.** Before, appointments could be marked as sure
+  duplicates and offered for merging without any answer from a model.
+
+### On-device AI
+- **Much more reliable results.** The model on your phone no longer answers at random: the same message now gets the
+  same kind of answer, with far fewer made-up titles. It also answers faster.
+- **It asks when in doubt.** If only the model is sure that something is an appointment, NotiToCal suggests it instead
+  of adding it automatically.
+
+### AI access in your home network
+- **You choose the Wi-Fi networks.** AI access only runs in networks you have allowed under Settings › AI access, so it
+  stays off in a hotel or café.
+- **More changes wait for your approval.** An assistant can adjust times, thresholds and the display on its own.
+  Everything else, such as automatic adding or location recording, waits until you approve it. Assistants no longer see
+  your home location, mail accounts or phone number in the settings.
+- AI access stays responsive when another device on the network opens very slow connections.
+
+### Other
+- The app is a little smaller.
+
 ## 0.1.11
 
-### Online-Meetings
-- **Meeting-Links landen im Termin:** Links zu Zoom, Microsoft Teams, Google Meet, Jitsi, Webex, GoTo Meeting, Whereby,
-  BigBlueButton und anderen Diensten stehen jetzt im Ort-Feld des Termins und oben in den Notizen, zusammen mit
-  Meeting-ID und Kenncode. Steht derselbe Link zweimal in einer Einladung, übernimmt NotiToCal ihn nur einmal.
-- **Einladung als eigene Nachricht:** Kommt die Einladung kurz nach der Ankündigung eines Termins als eigene Nachricht
-  im selben Chat, ergänzt NotiToCal den eben erkannten Termin, statt einen zweiten anzulegen. Das klappt auch, wenn der
-  Link zuerst kommt und Tag und Uhrzeit erst danach. Passen mehrere Termine, wird nichts automatisch zugeordnet, die
-  Einladung erscheint dann als Vorschlag.
-- **Das Thema wird zum Titel:** Nennt eine Einladung ein Thema, heißt der Termin so.
-- Ist „Nachrichtentext behalten“ aus, steht der Link nur im Ort-Feld.
-- Das Ergänzen per eigener Einladung klappt auch bei Nachrichten, die über die Telegram-Kontoverbindung kommen.
-- Zoom-Einladungen mit deutscher Zeitangabe wie „Zeit: 01.Jan..2026 06:30 PM“ werden mit dem richtigen Tag und der
-  richtigen Uhrzeit erkannt.
+### Online meetings
+- **Meeting links end up in the appointment:** Links to Zoom, Microsoft Teams, Google Meet, Jitsi, Webex, GoTo Meeting,
+  Whereby, BigBlueButton and other services now appear in the location field and at the top of the notes, together with
+  the meeting ID and passcode. If an invitation contains the same link twice, NotiToCal adds it once.
+- **Invitation as a separate message:** If the invitation arrives as its own message in the same chat shortly after an
+  appointment was announced, NotiToCal completes that appointment instead of creating a second one. This also works if
+  the link comes first and the day and time follow. If several appointments fit, nothing is assigned automatically and
+  the invitation appears as a suggestion.
+- **The topic becomes the title:** If an invitation names a topic, the appointment is named after it.
+- With "Keep message text" turned off, the link only appears in the location field.
+- Completing an appointment with a separate invitation also works for messages from a connected Telegram account.
+- Zoom invitations with a German time format like "Zeit: 01.Jan..2026 06:30 PM" get the right day and time.
 
-### Erkennung: Datum, Titel und Notizen
-- **„Heute“ und „morgen“ bei der Uhrzeit zählen:** Nennt eine Nachricht einen relativen Tag direkt bei der Uhrzeit und
-  zusätzlich ein anderes Datum, das nur eine Frist ist, wird der Termin auf den relativen Tag gelegt.
-- **Fristen verschieben keinen Termin mehr:** Anmeldeschluss, Fristen oder „bis zum …“ neben einem Termin zählen nicht
-  als dessen Tag. Die Frist steht stattdessen in den Notizen, zum Beispiel „Anmeldeschluss: 01.01.2026“. Nennt eine
-  Nachricht nur eine Frist, wird wie bisher eine Aufgabe mit diesem Fälligkeitsdatum daraus.
-- **Aufgeräumte Titel:** Wörter wie „heute“ oder „morgen“, Nebensätze in Klammern, offene Klammern und Links fallen aus
-  dem Titel weg.
-- **Worum es geht, steht oben in den Notizen:** Schreibt jemand, worum es geht, oder nennt ein Thema, steht das als
-  erste Zeile der Notizen.
-- Im Stil „Fokus“ fehlt die Zeile „Fokuszeit“ bei Meetings und Calls, dort passt sie nicht.
+### Dates, titles and notes
+- **"Today" and "tomorrow" next to the time count:** If a message names a relative day right next to the time and
+  another date that is only a deadline, the appointment is set on the relative day.
+- **Deadlines no longer move an appointment:** A registration deadline or "by …" next to an appointment is not taken as
+  its day. The deadline goes into the notes instead. A message with only a deadline still becomes a task due that day.
+- **Cleaner titles:** Words like "today" or "tomorrow", remarks in brackets, unclosed brackets and links are left out.
+- **What it's about is at the top of the notes:** If someone writes what the appointment is about, that is the first
+  line of the notes.
+- The "Focus" style no longer adds a "Focus time" line to meetings and calls.
 
-### KI-Assistenten im Heimnetz (neu)
-- **KI-Zugriff:** Unter Einstellungen › KI-Zugriff kannst du KI-Assistenten erlauben, NotiToCal in deinem Heimnetz zu
-  finden und zu nutzen. Der Zugriff ist standardmäßig aus und funktioniert nur im eigenen WLAN oder LAN.
-- **Zugänge mit eigenen Rechten:** Für jeden Assistenten erstellst du einen eigenen Zugang und wählst, was er darf:
-  anonymisiert lesen und Einträge vorschlagen, nur Einstellungen anpassen, nur lesen oder alles. Einen Zugang kannst du
-  jederzeit widerrufen.
-- **Anonymisiert:** Namen, Links, E-Mail-Adressen und Telefonnummern sieht der Assistent nur als Platzhalter. Schickt er
-  sie zurück, setzt NotiToCal auf deinem Gerät wieder die echten Angaben ein. Beim Zugang „Nur lesen“ kannst du das
-  abschalten.
-- **Nichts geht ohne dich nach außen:** Möchte ein Assistent etwas ändern, wodurch Daten woandershin gingen, etwa ein
-  Ziel oder einen Dienst, wartet die Änderung auf deine Freigabe.
+### AI assistants in your home network (new)
+- **AI access:** Under Settings › AI access you can let AI assistants find and use NotiToCal in your home network. It
+  is off by default and only works in your own Wi-Fi or LAN.
+- **Separate access per assistant:** Create an access for each assistant and choose what it may do: read anonymized and
+  suggest entries, only adjust settings, only read, or everything. You can revoke an access at any time.
+- **Anonymized:** The assistant sees names, links, email addresses and phone numbers as placeholders only. If it sends
+  them back, NotiToCal fills in the real values on your device. For "Read only" access you can turn this off.
+- **Nothing leaves without you:** If an assistant wants to change something that would send data elsewhere, such as a
+  destination or a service, the change waits for your approval.
 
-### Modell auf dem Gerät
-- Ein fertig heruntergeladenes Modell wird automatisch ausgewählt, auch wenn die Modellseite vorher geschlossen wurde.
-- Klarere Hinweise im Eintrag, wenn kein Modell genutzt werden kann: ob keines ausgewählt ist oder die Modelldatei fehlt,
-  und dass es sich unter „Modelle“ beheben lässt.
+### On-device model
+- A model that has finished downloading is selected automatically, even if you closed the model page before.
+- Clearer messages when no model can be used: whether none is selected or the model file is missing, and that you can
+  fix it under "Models".
 
 ## 0.1.10
 
-### Datenschutz und Berechtigungen
-- **Klare Erklärung vor dem Benachrichtigungszugriff:** Bevor NotiToCal Android nach dem Zugriff fragt, zeigt die App,
-  welche Daten gelesen werden, wofür, wo sie verarbeitet und wie lange sie gespeichert werden. Erst nach „Zustimmen“
-  öffnen sich die Android-Einstellungen.
-- **Standort standardmäßig nur ungefähr:** Für den Wohnort und die Adresssuche reicht jetzt der ungefähre Standort.
-- **Standortverlauf mit eigener Erklärung:** Den genauen Standort fragt die App nur noch für den optionalen
-  Standortverlauf ab, nach einer Erklärung, was gespeichert wird. Ungenaue Positionen landen nicht mehr im Verlauf.
-- **Play-Store-Version:** Dort merkt sich der Standortverlauf Orte nur, solange die App geöffnet ist, ergänzt durch den
-  Import der Google-Maps-Zeitachse. Die Versionen von GitHub fragen wie bisher auch im Hintergrund ab.
+### Privacy and permissions
+- **A clear explanation before notification access:** Before NotiToCal asks Android for access, the app shows which data
+  it reads, what for, where it is processed and how long it is kept. Android's settings only open after you tap "Agree".
+- **Approximate location by default:** Your home location and the address search now only need your approximate
+  location.
+- **Location history explains itself first:** The app asks for your precise location only for the optional location
+  history, after explaining what is stored. Inaccurate positions no longer end up in the history.
+- **Play Store version:** Location history only remembers places while the app is open, plus what you import from your
+  Google Maps Timeline. The versions from GitHub still record in the background as before.
 
 ## 0.1.9
 
-### Neue Sprachen
-- **Japanisch, Chinesisch (vereinfacht), Russisch und Türkisch:** Die App-Oberfläche gibt es jetzt in diesen vier
-  Sprachen, insgesamt also in 11 Sprachen. NotiToCal erkennt Termine auch in Nachrichten in diesen Sprachen, zum Beispiel
-  „明日15時に渋谷で打ち合わせ“, „Встреча в пятницу в 15:00 в офисе“ oder „Yarın saat 14:00'te toplantı var“.
-- Alle Beispiele in der Stil-Auswahl gibt es in jeder App-Sprache.
+### New languages
+- **Japanese, Chinese (Simplified), Russian and Turkish:** The app is now available in these four languages, 11 in total.
+  NotiToCal also finds appointments in messages in these languages, for example "明日15時に渋谷で打ち合わせ",
+  "Встреча в пятницу в 15:00 в офисе" or "Yarın saat 14:00'te toplantı var".
+- All examples in the style picker are available in every app language.
 
-### Stile
-- **Drei neue Stile:** „Gruppenchat“ (💬, Ort oben, darunter wer was geschrieben hat), „Übersicht“ (Uhrzeit, Ort und
-  Notizen untereinander) und für Aufgaben „Mit Fälligkeit“ (⏰ mit Fälligkeitsdatum).
-- Leere Angaben hinterlassen keine leeren Zeilen wie „📍“ oder „Ort:“ mehr. Notizzeilen wie „Mitbringen:“ bleiben in
-  jedem Stil erhalten.
-- Ändert sich Zeit oder Ort eines Eintrags nachträglich, zeigt der Stil die neuen Angaben.
-- Lange Titel werden in der Vorschau sauber gekürzt, im Kalender bleiben sie vollständig.
+### Styles
+- **Three new styles:** "Group chat" (💬, place on top, then who wrote what), "Overview" (time, place and notes below
+  each other) and, for tasks, "With due date" (⏰).
+- Missing details no longer leave empty lines like "📍" or "Location:". Note lines like "Bring:" stay in every style.
+- If the time or place of an entry changes later, the style shows the new details.
+- Long titles are shortened cleanly in the preview and stay complete in your calendar.
 
-### Gespräche und Gruppenchats
-- **Nachträge werden übernommen:** Schreibt jemand kurz danach „doch lieber 20 Uhr“ oder „im Café Lotte“, ändert
-  NotiToCal den eben erkannten Termin, statt einen zweiten anzulegen.
-- **Absagen im Chat:** „Sorry, wir müssen absagen“ verwirft den noch offenen Vorschlag. Einträge, die schon im Kalender
-  stehen, bleiben unangetastet.
-- Ein im Gespräch genannter Tag („Samstag geht bei mir“) wird übernommen, auch wenn die Uhrzeit erst später kommt.
-- Der Titel nennt das Thema des Gesprächs („Weihnachtsmarkt mit Kai und Nina“) statt eines Treffpunkts.
+### Conversations and group chats
+- **Follow-up messages are applied:** If someone writes "let's make it 8pm" or "at Café Lotte" shortly after, NotiToCal
+  updates the appointment it just found instead of creating a second one.
+- **Cancellations in a chat:** "Sorry, we have to cancel" dismisses the suggestion that is still open. Entries already
+  in your calendar are not touched.
+- A day mentioned in the conversation ("Saturday works for me") is used, even if the time only comes later.
+- The title names what the conversation is about ("Christmas market with Kai and Nina") instead of a meeting point.
 
-### Erkennung
-- Erkannt werden jetzt auch Kurzformen wie „Kino am Fr um 20:15“, Verschiebungen („auf Sonntag 19 Uhr verschieben“),
-  Tippfehler wie „morgn“ und Anlässe wie „zum Essen“, „Kaffee“, „Retro“ oder „Kneipenquiz“.
-- **Paketnachrichten:** Ein angekündigtes Zustellfenster („kommt morgen zwischen 10 und 13 Uhr“) wird wie bisher ein
-  Termin. „Wurde zugestellt“ wird kein Termin mehr. KI-Modelle folgen jetzt derselben Regel.
+### Detection
+- NotiToCal now also understands short forms, rescheduling ("move it to Sunday 7pm"), typos and occasions like
+  "for dinner", "coffee", "retro" or "pub quiz".
+- **Parcel messages:** An announced delivery window ("arrives tomorrow between 10 and 1") still becomes an appointment.
+  "Has been delivered" no longer does. AI models now follow the same rule.
 
-### Ortserkennung
-- Abkürzungen wie „Str.“, „Bhf.“ oder „Hbf.“ und unvollständige Adressen werden erkannt und für die Suche ausgeschrieben.
-- Räume („Raum 2.14“, „room Atlas“), Treffpunkte ohne Doppelpunkt und ein Lokal vor der Adresse („Café Lotte,
-  Hauptstr. 3“) werden als Ort übernommen.
-- „Bei mir“, „im Büro“ oder „bei Oma“ werden nur über Orte ergänzt, die NotiToCal schon kennt, und nie im Internet
-  gesucht. Online-Treffen bekommen keinen erfundenen Ort mehr.
+### Places
+- Abbreviations like "Str.", "Bhf." or "Hbf." and incomplete addresses are recognized and spelled out for the search.
+- Rooms ("room Atlas"), meeting points and a venue in front of an address ("Café Lotte, Hauptstr. 3") are used as the
+  location.
+- "At mine", "at the office" or "at grandma's" are only completed from places NotiToCal already knows and never
+  searched on the internet. Online meetings no longer get a made-up location.
 
-### Erkennung: Titel und Notizen
-- **Titel sagen, was, mit wem und wo:** Statt eines ganzen, abgeschnittenen Chatsatzes („Ich gehe davon aus, dass …“)
-  heißt ein Termin jetzt zum Beispiel „Essen mit Tom im Restaurant“, „Kaffee mit Jonas im Café Mondschein“ oder
-  „Lunch with Sam at Rosie's“. Ein Satzstück, das schon wie ein Titel aussieht („Probe im Gemeindesaal“), bleibt.
-  Absender ohne Person (Praxis, Lieferdienst) stehen weiter in Klammern.
-- **Namen ohne Emoji und nur mit Vornamen** im Titel („Kino mit Anna und Lukas“). Mit „Absender im Titel“ aus
-  verschwinden auch diese Namen.
-- **Notizen passen zum Termin:** Über der Nachricht steht, von wem und über welche App sie kam. Ist die Uhrzeit nur
-  geschätzt („heute Abend“ → 19:00), steht das dabei. Ein aus mehreren Chat-Nachrichten zusammengesetzter Termin
-  bekommt die Nachrichten zum Plan (mit Absender) als Notizen, nicht mehr nur die letzte Nachricht des Chats.
-- **Weniger falsche Termine:** Ein Wochentag in der Vergangenheit („sie war Montag schon hier“) wird nicht mehr zum
-  nächsten Montag. Ein Termin, den erst noch jemand ansetzt („er stellt einen Termin ein“, „I'll send you an invite“),
-  wird ohne Uhrzeit kein Kalendereintrag.
-- **Geschätzte Uhrzeiten werden nie automatisch eingetragen:** Höchstens 80 % Sicherheit, NotiToCal fragt vorher.
-- Ein aus dem Chat zusammengesetzter Termin erklärt jetzt richtig, warum er nicht automatisch eingetragen wurde
-  (vorher stand dort widersprüchlich „Automatisch eingetragen …“).
-- Die Duplikatprüfung vergleicht Titel ohne Absendernamen; kurze Titel desselben Absenders gelten dadurch nicht mehr
-  vorschnell als verwandt.
+### Titles and notes
+- **Titles say what, with whom and where:** Instead of a cut-off sentence from the chat, an appointment is now called
+  "Lunch with Sam at Rosie's" or "Coffee with Jonas at Café Mondschein". A phrase that already reads like a title stays.
+  Senders that are not a person (a practice, a delivery service) still appear in brackets.
+- **First names only, without emoji,** in titles ("Cinema with Anna and Lukas"). With "Sender in title" turned off, these
+  names disappear too.
+- **Notes fit the appointment:** Above the message you see who sent it and through which app. If the time is only
+  estimated ("tonight" → 19:00), the notes say so. An appointment put together from several chat messages gets all
+  messages about the plan as notes, not just the last one.
+- **Fewer wrong appointments:** A weekday in the past ("she was already here on Monday") no longer becomes next Monday.
+  An appointment that someone has yet to set up ("I'll send you an invite") is not added without a time.
+- **Estimated times are never added automatically.** NotiToCal asks you first.
+- An appointment put together from a chat now correctly explains why it was not added automatically.
+- The duplicate check compares titles without sender names, so short titles from the same sender are no longer treated
+  as related too quickly.
 
-### Sicherung und Gerätewechsel
-- **Du wählst selbst, was in die Sicherung kommt:** Zugangsdaten, Standortverlauf, Nachrichtenverlauf,
-  Duplikat-Verlauf, Widget-Einstellungen, Screenshots und On-Device-Modelle lassen sich einzeln an- und abwählen.
-  Einstellungen, Quellen, Ziele und Regeln sind immer dabei.
-- **Auch beim Einspielen wählst du aus:** Die App zeigt, was die Sicherung enthält, und du übernimmst nur die Teile,
-  die du willst – zum Beispiel nur den Nachrichtenverlauf auf ein schon eingerichtetes Gerät. Abgewählte Teile bleiben
-  auf dem Gerät, wie sie sind. Nach dem Passwort fragt die App nur, wenn ein gewählter Teil es braucht.
-- Die Sicherung kann jetzt auch den **Nachrichtenverlauf** mitnehmen. Daraus entstehen die **Statistik** und die
-  **Startseite**: Nach einem Gerätewechsel sind beide wieder da, statt leer zu beginnen. Der Verlauf enthält
-  Nachrichtentexte und Absender und wird deshalb – wie der Standortverlauf – nur mit deinem Sicherungspasswort
-  verschlüsselt gespeichert.
-- **Screenshots und Vorschaubilder** der Einträge können mitgesichert werden, ebenfalls nur verschlüsselt.
-- **Heruntergeladene On-Device-Modelle** können mitgesichert werden, damit sie auf dem neuen Gerät nicht erneut
-  heruntergeladen werden müssen. Ein ausgewähltes Modell ist nach dem Einspielen wieder eingestellt.
-- **Widget-Einstellungen** (Aussehen, Kalender, Schaltflächen) werden gesichert. Auf dem neuen Gerät bekommt ein neu
-  platziertes Widget derselben Art automatisch diese Einstellungen.
-- Mit Bildern oder Modellen wird die Sicherung eine ZIP-Datei; ohne sie bleibt es eine JSON-Datei wie bisher.
-- Beim Erstellen und Einspielen einer Sicherung zeigt die App einen Fortschrittshinweis.
-- Wird dieselbe Sicherung zweimal eingespielt, entstehen keine doppelten Einträge; vorhandene Einträge auf dem neuen
-  Gerät bleiben erhalten. Wiederhergestellte Nachrichten werden nicht noch einmal in den Kalender eingetragen, falls
-  sie erneut eintreffen.
-- Enthält eine Sicherung keinen Nachrichtenverlauf (alle Sicherungen aus NotiToCal 0.1.8 und älter sowie aus
-  CalNotifAI), sagt die App das nach dem Import ausdrücklich. Statistik und Startseite beginnen dann leer.
-- Ältere Sicherungen lassen sich weiterhin wie bisher einspielen.
+### Backup and switching phones
+- **You choose what goes into the backup:** Credentials, location history, message history, duplicate history, widget
+  settings, screenshots and on-device models can each be included or left out. Settings, sources, destinations and
+  rules are always included.
+- **You also choose what to restore:** The app shows what a backup contains and you take only the parts you want, for
+  example just the message history onto a phone that is already set up. Parts you leave out stay as they are. The app
+  only asks for the password if a selected part needs it.
+- A backup can now include your **message history**, which is what **Statistics** and the **home screen** are built
+  from. After switching phones both are back instead of starting empty. The history contains message texts and senders,
+  so like the location history it is only stored encrypted with your backup password.
+- **Screenshots and thumbnails** of your entries can be included, also encrypted only.
+- **Downloaded on-device models** can be included, so you don't have to download them again. A selected model is
+  selected again after restoring.
+- **Widget settings** (look, calendars, buttons) are included. On the new phone, a newly placed widget of the same kind
+  gets these settings automatically.
+- With images or models the backup is a ZIP file, without them it is still a JSON file.
+- The app shows progress while creating and restoring a backup.
+- Restoring the same backup twice creates no duplicate entries, and entries already on the new phone are kept. Restored
+  messages are not added to your calendar again if they arrive a second time.
+- If a backup has no message history (all backups from NotiToCal 0.1.8 and older and from CalNotifAI), the app tells you
+  after the import. Statistics and the home screen then start empty.
+- Older backups can still be restored as before.
 
 ## 0.1.8
 
-**Neustart mit Version 0.1.8.** Ältere Versionen wurden aus Kompatibilitätsgründen entfernt. Bitte diese Version neu
-installieren, falls sich die alte nicht aktualisieren lässt.
+**A fresh start with version 0.1.8.** Older versions were removed for compatibility reasons. Please reinstall with this
+version if your old one won't update.
 
-NotiToCal macht aus Benachrichtigungen, Screenshots, Sprachnachrichten und geteiltem Text automatisch Termine und
-Aufgaben. Diese Version gibt es als zwei Android-Pakete: `arm64-v8a` für praktisch alle Handys seit 2019 und
-`armeabi-v7a` für ältere 32-Bit-Geräte. Voraussetzung ist Android 12 oder neuer.
+NotiToCal turns notifications, screenshots, voice messages and shared text into appointments and tasks. This version
+comes as two Android packages: `arm64-v8a` for practically all phones since 2019 and `armeabi-v7a` for older 32-bit
+devices. Android 12 or newer is required.
 
-### Neu in dieser Version
-- Sicherungen aus der Vorgänger-App **CalNotifAI** (alle bekannten Sicherungsformate) und aus älteren NotiToCal-Versionen
-  lassen sich wiederherstellen. Sie werden beim Import automatisch auf den aktuellen Stand gebracht.
-- Ist eine Datei keine lesbare NotiToCal- oder CalNotifAI-Sicherung, sagt die App das klar und ändert nichts.
-- Bessere Terminerkennung, auch wenn ein Termin über mehrere Chat-Nachrichten verteilt ist.
+### New in this version
+- You can restore backups from the previous app **CalNotifAI** (all known backup formats) and from older NotiToCal
+  versions. They are brought up to date automatically during the import.
+- If a file is not a readable NotiToCal or CalNotifAI backup, the app says so and changes nothing.
+- Better detection, also when an appointment is spread over several chat messages.
 
-### Woher NotiToCal Termine liest
-- **Benachrichtigungen** frei wählbarer Apps, z. B. WhatsApp (auch Business), Signal, Telegram, Threema, SMS und RCS,
-  Gmail, Outlook, Teams, Slack und Discord. Gruppen-Chats lassen sich ausschließen.
-- **WhatsApp, SMS/RCS und Telegram** mit eigenen Filtern („alle außer …“ oder „nur …“ für Gruppen, Kontakte und
-  Absender), Schutz vor Nachrichtenfluten und dem Aussortieren von Einmal- und Sicherheitscodes.
-- **E-Mail über IMAP** (nur lesend, mehrere Konten, wählbares Zeitfenster).
-- **Telegram** über einen eigenen Bot oder die Telegram-User-API mit einer Telethon-Bridge (Anleitung in der App,
-  läuft auch in Termux auf dem Handy).
-- **Screenshots** aus gewählten Ordnern, auf Wunsch nur von bestimmten Apps. Texterkennung auf dem Gerät (ML Kit),
-  per Vision-KI oder kombiniert. Auch Bilder in Benachrichtigungen können ausgewertet werden.
-- **Sprachnachrichten** über die Transkripte der App Anti-Vocale, die NotiToCal automatisch aus deren Export-Ordner holt.
-- **Kalendereinladungen (.ics)** aus einem überwachten Ordner oder über das Teilen-Menü.
-- **Teilen-Menü und Zwischenablage:** beliebigen Text oder ein Bild an NotiToCal schicken.
-- **Widgets:** „Foto-Termin“ (Foto aufnehmen und auswerten) und eine Übersicht der Sprachmemos, anpassbar.
+### Where NotiToCal reads appointments from
+- **Notifications** from apps you choose, e.g. WhatsApp (also Business), Signal, Telegram, Threema, SMS and RCS, Gmail,
+  Outlook, Teams, Slack and Discord. Group chats can be excluded.
+- **WhatsApp, SMS/RCS and Telegram** with their own filters ("all except …" or "only …" for groups, contacts and
+  senders), flood protection, and one-time and security codes are filtered out.
+- **Email via IMAP** (read-only, several accounts, selectable time range).
+- **Telegram** through your own bot or the Telegram user API with a Telethon bridge (instructions in the app, also runs
+  in Termux on your phone).
+- **Screenshots** from folders you choose, optionally only from certain apps. Text recognition on the device (ML Kit),
+  with vision AI or both combined. Images in notifications can be read too.
+- **Voice messages** through the transcripts of the Anti-Vocale app, which NotiToCal picks up from its export folder.
+- **Calendar invitations (.ics)** from a watched folder or through the share menu.
+- **Share menu and clipboard:** send any text or an image to NotiToCal.
+- **Widgets:** "Photo appointment" (take a photo and have it read) and an overview of your voice memos, customizable.
 
-### Wie NotiToCal erkennt
-- **Intelligente Regeln** offline in 7 Sprachen. Sie verstehen z. B. „übermorgen“, „nächsten Freitag“, „halb 4“,
-  Zeitspannen, Dauern, Fristen, Verschiebungen und Feiertage.
-- **KI auf dem Gerät:** Modelle wie Qwen, Gemma, Phi oder DeepSeek herunterladen oder eine eigene `.task`-Datei
-  importieren. Nachrichten verlassen dabei das Handy nicht.
-- **KI-Dienste:** OpenAI, Anthropic Claude, Google Gemini, xAI Grok, Mistral, Groq, OpenRouter, DeepSeek oder jeder
-  OpenAI-kompatible Dienst. Schlüssel liegen verschlüsselt im Android Keystore.
-- **KI im eigenen Netz:** Ollama, LM Studio, oMLX, llama.cpp, LocalAI oder vLLM.
-- **Eigener Server** (PHP mit MySQL/MariaDB), der den KI-Schlüssel hält und einen Kalender-Feed bereitstellt.
-- Ein **Vorfilter** schickt nur Nachrichten an die KI, die nach Termin oder Aufgabe aussehen. Fällt die KI aus,
-  übernehmen die Regeln.
-- **Ersetzungsliste:** Namen und Begriffe werden vor jeder KI-Anfrage ersetzt und danach wieder eingesetzt.
-- **Strenge** in drei Stufen oder fein einstellbar: je Typ automatisch, fragen oder aus, Mindest-Sicherheit,
-  Ruhezeiten, Sperrwörter und gesperrte Absender.
+### How NotiToCal detects appointments
+- **Smart rules**, offline, in 7 languages. They understand things like "the day after tomorrow", "next Friday", time
+  ranges, durations, deadlines, rescheduling and holidays.
+- **AI on your phone:** download models like Qwen, Gemma, Phi or DeepSeek or import your own `.task` file. Your messages
+  don't leave the phone.
+- **AI services:** OpenAI, Anthropic Claude, Google Gemini, xAI Grok, Mistral, Groq, OpenRouter, DeepSeek or any
+  OpenAI-compatible service. Keys are stored encrypted in the Android Keystore.
+- **AI in your own network:** Ollama, LM Studio, oMLX, llama.cpp, LocalAI or vLLM.
+- **Your own server** (PHP with MySQL/MariaDB) that holds the AI key and provides a calendar feed.
+- A **pre-filter** only sends messages to the AI that look like an appointment or a task. If the AI fails, the rules
+  take over.
+- **Replacement list:** names and terms are replaced before every AI request and put back afterwards.
+- **Strictness** in three levels or fine-tuned: automatic, ask or off per type, minimum confidence, quiet hours, blocked
+  words and blocked senders.
 
-### Wohin die Einträge gehen
-- **Handy-Kalender** (Google, Samsung, Exchange, DAVx⁵ und andere) ohne eigenes Login, Kalender-Apps, Tasks.org und
-  OpenTasks, Google Tasks und Samsung Reminder.
-- **Todoist, CalDAV** (z. B. Nextcloud, iCloud, mailbox.org), **Notion**, der eigene Server mit Kalender-Abo,
-  **Webhook** (z. B. n8n, Home Assistant, Make, Zapier), **Tasker, MacroDroid und Automate** sowie Teilen an jede App.
-- **KI-Routine:** Ein KI-Anbieter deiner Wahl bekommt den Eintrag samt Nachricht und führt deine Anweisung aus, etwa eine
-  Agenda vorbereiten oder eine Antwort entwerfen.
-- **Kalender nach Absender und Thema:** Regeln nach Absender, Stichwort oder KI-Beschreibung legen fest, in welchem
-  Kalender, welcher Liste oder welchem Ziel ein Eintrag landet. Die Regeln lassen sich auch nachträglich auf bestehende
-  Termine anwenden.
-- **Vorlagen** für Titel und Beschreibung von Terminen und Aufgaben.
+### Where your entries go
+- **Your phone's calendar** (Google, Samsung, Exchange, DAVx⁵ and others) without a separate login, calendar apps,
+  Tasks.org and OpenTasks, Google Tasks and Samsung Reminder.
+- **Todoist, CalDAV** (e.g. Nextcloud, iCloud, mailbox.org), **Notion**, your own server with a calendar subscription,
+  **webhooks** (e.g. n8n, Home Assistant, Make, Zapier), **Tasker, MacroDroid and Automate**, and sharing to any app.
+- **AI routine:** an AI provider of your choice gets the entry and the message and carries out your instruction, such as
+  preparing an agenda or drafting a reply.
+- **Calendars by sender and topic:** rules by sender, keyword or AI description decide which calendar, list or
+  destination an entry goes to. You can also apply the rules to existing appointments.
+- **Templates** for the title and description of appointments and tasks.
 
-### Orte und Adressen
-- Aus „beim Italiener“ oder „zum Zahnarzt“ wird eine echte Adresse: über frühere Termine, den Standortverlauf auf dem
-  Gerät und OpenStreetMap (Photon, Nominatim). Drei Modi von schnell bis gründlich.
-- Bestehende Termine ohne vollständige Adresse können nachträglich ergänzt werden.
-- Standortverlauf nur auf dem Gerät, wahlweise selten automatisch gemerkt oder aus der Google-Maps-Zeitachse importiert.
-- Optional: Vorschlag für einen Termin, wenn eine Nachricht nur eine Adresse enthält (immer mit Rückfrage).
+### Places and addresses
+- "At the Italian place" or "to the dentist" becomes a real address, from past appointments, the location history on
+  your phone and OpenStreetMap (Photon, Nominatim). Three modes from fast to thorough.
+- Existing appointments without a full address can be completed later.
+- Location history stays on your phone, either recorded occasionally or imported from your Google Maps Timeline.
+- Optional: suggest an appointment when a message contains only an address (always asks first).
 
-### Doppelte Termine
-- Findet ähnliche Termine, auch über mehrere Kalender hinweg, und führt sie zusammen. Der beste Eintrag wird ergänzt.
-- Unsichere Fälle kann eine KI einschätzen. Feiertage lassen sich ausnehmen.
-- Zusammengeführte Termine bleiben 30 Tage wiederherstellbar.
+### Duplicate appointments
+- Finds similar appointments, also across calendars, and merges them into the best entry.
+- AI can assess unclear cases. Holidays can be excluded.
+- Merged appointments can be restored for 30 days.
 
-### Bedienung und Alltag
-- **Einrichtungsassistent** mit Konfigurations-Import, Assistenten für Quellen und Ziele, Präsentation „So funktioniert
-  NotiToCal“ und einem Hinweis, wenn die Einrichtung noch nicht abgeschlossen ist.
-- **Bestätigen oder verwerfen** direkt in der Benachrichtigung, Verlauf mit Bearbeiten, Erklärung, warum etwas (nicht)
-  erkannt wurde.
-- **Akku sparen:** Auswertung sofort, alle 15 Minuten, stündlich, alle 3 Stunden oder zu festen Uhrzeiten. Dringendes
-  sofort, auf Wunsch nur im WLAN oder beim Laden.
-- **Statistiken** mit Kennzahlen, gesparter Zeit und Aktivität.
-- **Sicherung:** alle Einstellungen, Quellen, Ziele, Regeln und den Duplikat-Verlauf exportieren und wiederherstellen.
-  Zugangsdaten und Orte nur verschlüsselt mit einem Passwort.
-- **CSV-Export** der Nachrichten, Texterkennungen und Sprachnachrichten, auf Wunsch mit den erkannten Einträgen.
-- **Selbsttest und Fehlerbericht:** Passwörter, Tokens und Telefonnummern werden darin automatisch entfernt.
-- Material You mit dynamischen Farben, hell und dunkel, 7 Sprachen (Deutsch, Englisch, Französisch, Spanisch,
-  Italienisch, Portugiesisch, Polnisch).
+### Everyday use
+- **Setup assistant** with configuration import, assistants for sources and destinations, a "How NotiToCal works" tour
+  and a reminder while setup is not finished.
+- **Confirm or dismiss** right in the notification, a history with editing, and an explanation of why something was or
+  wasn't detected.
+- **Battery saving:** process immediately, every 15 minutes, hourly, every 3 hours or at fixed times. Urgent messages
+  right away, optionally only on Wi-Fi or while charging.
+- **Statistics** with key numbers, time saved and activity.
+- **Backup:** export and restore all settings, sources, destinations, rules and the duplicate history. Credentials and
+  places only encrypted with a password.
+- **CSV export** of messages, recognized text and voice messages, optionally with the entries found.
+- **Self-test and bug report:** passwords, tokens and phone numbers are removed from it automatically.
+- Material You with dynamic colors, light and dark, 7 languages (German, English, French, Spanish, Italian, Portuguese,
+  Polish).
 
-### Datenschutz
-- Kein Konto, keine eigene Analyse, keine Werbung, keine eigene Cloud. Mit Regeln oder KI auf dem Gerät bleiben
-  Nachrichten auf dem Handy.
-- Absendernamen gehen nur auf Wunsch an die KI, Originaltexte nur auf Wunsch an Webhooks und den eigenen Server.
-- Android-Backups sind ausgeschlossen. Die Lizenzen aller enthaltenen Komponenten stehen in der App.
+### Privacy
+- No account, no analytics of our own, no ads, no cloud of our own. With the rules or on-device AI, your messages stay
+  on your phone.
+- Sender names only go to the AI if you want them to, original texts only go to webhooks and your own server if you
+  want them to.
+- Excluded from Android backups. The licenses of all included components are listed in the app.

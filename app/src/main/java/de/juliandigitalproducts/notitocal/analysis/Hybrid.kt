@@ -23,7 +23,7 @@ object Hybrid {
       if (r.first >= 0 && r.last < t.length) t = t.removeRange(r)
     }
     t = t.replace(Regex("""\s{2,}"""), " ").trim(' ', ',', '.', '!', '?', '-')
-    t = PREPOSITION_END.replace(t, "").trim()
+    do { val before = t; t = PREPOSITION_END.replace(t, "").trim() } while (t != before)
     return if (t.length < 3) title.trim() else t
   }
 
@@ -66,6 +66,12 @@ object Hybrid {
     }
     return llm.copy(start = start.format(ISO), end = end?.format(ISO), allDay = false)
   }
+
+  /** Below this the rules only saw a weak hint: agreeing with the model then proves little. */
+  private const val RULES_SURE = 0.6
+
+  /** Highest confidence of a model answer the rules only weakly agree with: suggested, not added automatically. */
+  const val WEAK_AGREE_MAX_CONFIDENCE = 0.75
 
   /** Rules alone after the model declined never reach the usual automatic threshold. */
   const val REFUSED_MAX_CONFIDENCE = 0.6
@@ -152,6 +158,8 @@ object Hybrid {
 
     val agree = rulesFound && rules.kind == kind
     val confidence = when {
+      // Small models write the confidence of the prompt's example (0.9) under almost every answer.
+      agree && rules.confidence < RULES_SURE -> minOf(llm.confidence, WEAK_AGREE_MAX_CONFIDENCE)
       agree -> maxOf(llm.confidence.coerceAtMost(0.9), rules.confidence)
       rulesFound -> minOf(llm.confidence, 0.6)
       else -> minOf(llm.confidence, 0.7)

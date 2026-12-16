@@ -56,11 +56,15 @@ data class McpConfig(
   val port: Int = DEFAULT_PORT,
   val tokens: List<McpToken> = emptyList(),
   val publicRoute: McpPublicRoute = McpPublicRoute(),
+  /** Wi-Fi names (SSIDs) the server may run in. Empty by default: it runs nowhere until the user approves a network. */
+  val trustedNetworks: List<String> = emptyList(),
+  /** Whether a wired network (Ethernet) counts as approved; off by default. */
+  val trustEthernet: Boolean = false,
 ) {
   companion object { const val DEFAULT_PORT = 8765 }
 }
 
-/** A settings change an AI asked for that would send data somewhere else; it waits for the user's approval. */
+/** A settings change an AI asked for that is not on the list of harmless keys; it waits for the user's approval. */
 @Serializable
 data class McpApproval(
   val id: String,
@@ -98,6 +102,15 @@ class McpStore(context: Context) {
   }
 
   fun setEnabled(on: Boolean) = save { it.copy(config = it.config.copy(enabled = on)) }
+
+  fun trustNetwork(ssid: String) = save { s ->
+    val name = ssid.trim()
+    if (name.isEmpty() || name in s.config.trustedNetworks) s else s.copy(config = s.config.copy(trustedNetworks = s.config.trustedNetworks + name))
+  }
+
+  fun untrustNetwork(ssid: String) = save { it.copy(config = it.config.copy(trustedNetworks = it.config.trustedNetworks - ssid)) }
+
+  fun setTrustEthernet(on: Boolean) = save { it.copy(config = it.config.copy(trustEthernet = on)) }
 
   fun setPort(port: Int) = save { it.copy(config = it.config.copy(port = port.coerceIn(1024, 65535))) }
 

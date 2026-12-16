@@ -3,9 +3,12 @@
 
 package de.juliandigitalproducts.notitocal.ui
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,6 +62,8 @@ fun McpScreen(onBack: () -> Unit) {
   var creating by remember { mutableStateOf(false) }
   var created by remember { mutableStateOf<Pair<McpToken, String>?>(null) }
   var revoke by remember { mutableStateOf<McpToken?>(null) }
+  // The Wi-Fi name, needed to check the approved networks, comes only with location access.
+  val locationAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { mcp.refreshNetworks() }
 
   SubScreen(stringResource(R.string.mcp_title), onBack) {
     Hint(stringResource(R.string.mcp_intro))
@@ -68,9 +73,32 @@ fun McpScreen(onBack: () -> Unit) {
         state.running -> stringResource(R.string.mcp_status_running, endpoint(state), McpDiscovery.SERVICE_NAME)
         state.error != null -> stringResource(R.string.mcp_status_error, state.error.orEmpty())
         state.waitingForNetwork -> stringResource(R.string.mcp_status_waiting)
+        state.networkNameUnknown -> stringResource(R.string.mcp_status_name_unknown)
+        state.waitingForApproval && state.unapprovedEthernet -> stringResource(R.string.mcp_status_unapproved_ethernet)
+        state.waitingForApproval -> stringResource(R.string.mcp_status_unapproved, state.unapprovedSsid.orEmpty())
         else -> stringResource(R.string.mcp_status_off)
       }
       Hint(status)
+      val buttonModifier = Modifier.padding(horizontal = Gaps.Inner, vertical = 6.dp)
+      when {
+        state.networkNameUnknown -> OutlinedButton(
+          onClick = { locationAccess.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) },
+          modifier = buttonModifier,
+        ) { Text(stringResource(R.string.mcp_location_allow)) }
+        state.waitingForApproval && state.unapprovedEthernet -> OutlinedButton(onClick = { mcp.store.setTrustEthernet(true) }, modifier = buttonModifier) {
+          Text(stringResource(R.string.mcp_network_approve_ethernet))
+        }
+        state.waitingForApproval && state.unapprovedSsid != null -> OutlinedButton(onClick = { mcp.store.trustNetwork(state.unapprovedSsid.orEmpty()) }, modifier = buttonModifier) {
+          Text(stringResource(R.string.mcp_network_approve, state.unapprovedSsid.orEmpty()))
+        }
+      }
+    }
+
+    SettingGroupCard(title = stringResource(R.string.mcp_networks)) {
+      Hint(stringResource(R.string.mcp_networks_body))
+      if (cfg.trustedNetworks.isEmpty() && !cfg.trustEthernet) Hint(stringResource(R.string.mcp_networks_empty))
+      cfg.trustedNetworks.forEach { ssid -> NetworkRow(ssid) { mcp.store.untrustNetwork(ssid) } }
+      if (cfg.trustEthernet) NetworkRow(stringResource(R.string.mcp_network_ethernet)) { mcp.store.setTrustEthernet(false) }
     }
 
     if (approvals.isNotEmpty()) {
@@ -108,6 +136,14 @@ fun McpScreen(onBack: () -> Unit) {
       confirmButton = { TextButton(onClick = { mcp.store.revoke(t.id); revoke = null }) { Text(stringResource(R.string.mcp_token_revoke)) } },
       dismissButton = { TextButton(onClick = { revoke = null }) { Text(stringResource(R.string.cancel)) } },
     )
+  }
+}
+
+@Composable
+private fun NetworkRow(name: String, onRemove: () -> Unit) {
+  Row(Modifier.fillMaxWidth().padding(horizontal = Gaps.Inner, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+    TextButton(onClick = onRemove) { Text(stringResource(R.string.mcp_network_remove)) }
   }
 }
 

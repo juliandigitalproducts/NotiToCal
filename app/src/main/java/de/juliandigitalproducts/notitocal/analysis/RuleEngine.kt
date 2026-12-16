@@ -88,7 +88,7 @@ object RuleEngine {
 
   /** Signals for promotions, codes and automated noise. */
   private val NOISE_WORDS = listOf(
-    "rabatt", "angebot", "gutschein", "gewinnspiel", "newsletter", "abmelden", "sale", "% off", "discount", "coupon", "promo",
+    "rabatt", "% auf alle", "angebot", "gutschein", "gewinnspiel", "newsletter", "abmelden", "sale", "% off", "discount", "coupon", "promo",
     "unsubscribe", "offer", "deal", "verification code", "bestätigungscode", "sicherheitscode", "einmalpasswort", "otp", "your code",
     "ihr code", "dein code", "code:", "tan:", "réduction", "soldes", "offre", "code de vérification", "descuento", "oferta",
     "código", "sconto", "offerta", "codice", "desconto", "promoção", "código de verificação", "rabat", "promocja", "kod weryfikacyjny",
@@ -275,16 +275,22 @@ object RuleEngine {
     return tokens.size == 1 || crypticCount * 2 >= tokens.size
   }
 
+  private val GLUED_PHONE = Regex("""(\p{L})(\+\d{6,})""")
+  private val PHONE_TOKEN = Regex("""\+\d{6,}[,.]?""")
+
   /**
    * Cleans any cryptic symbol-glued tokens (e.g. "kex%treffen&an&Tarverne" -> "Treffen an Tarverne")
    * so cryptic strings are never set raw as an event or task title.
    */
   fun cleanCrypticTitle(raw: String): String {
-    val trimmed = raw.trim()
+    // "mit+4915550123456": a phone number glued to a word is no symbol salad, it gets its space back and stays.
+    val trimmed = raw.trim().replace(GLUED_PHONE, "$1 $2")
     if (trimmed.isEmpty()) return ""
     val knownKeywords = EVENT_WORDS.keys + TASK_WORDS.keys
     val cleanedTokens = trimmed.split(Regex("""\s+""")).mapNotNull { token ->
-      if (CRYPTIC_GLUED_TOKEN.containsMatchIn(token)) {
+      if (PHONE_TOKEN.matches(token)) {
+        token
+      } else if (CRYPTIC_GLUED_TOKEN.containsMatchIn(token)) {
         val parts = token.split(Regex("""[%&$#*~^=_+|\\<>{}@]+"""))
           .map { it.trim() }
           .filter { it.length >= 2 && it.all { ch -> ch.isLetter() || ch == '-' || ch == '\'' } }
@@ -525,6 +531,11 @@ object RuleEngine {
       """|\b(?:let'?s|we\s+should|need\s+to)\s+(?:find|schedule|set\s+up|pick)\s+(?:a\s+)?(?:time|date|meeting|appointment)\b""",
   )
 
+  /** "Essen am Freitag um 19 Uhr bei uns": a meal at someone's place. "Essen" alone is too common (and a city) to count. */
+  private const val MEAL = """(?:essen|abendessen|mittagessen|frühstück|grillen|brunch|kaffee|kuchen|dinner|lunch|bbq|barbecue)"""
+  private const val AT_HOME = """(?:bei\s+(?:uns|mir)|at\s+(?:ours|mine|our\s+place|my\s+place))"""
+  private val HOSTED_MEAL = rx("""\b$MEAL\b[^.!?\n]{0,80}\b$AT_HOME\b|\b$AT_HOME\b[^.!?\n]{0,80}\b$MEAL\b""")
+
   /** Extra weight of an announced delivery day / window (pre-filter and event score). */
   private const val DELIVERY_WEIGHT = 0.3
 
@@ -664,6 +675,7 @@ object RuleEngine {
     else if (hasEventAndLocation) eventScore += 0.25
     if (w.deadline) { taskScore += 0.2; eventScore -= 0.1 }
     if (QUESTION_INVITE.containsMatchIn(clean) && w.hasAnything) eventScore += 0.1
+    if (w.dateExplicit && w.time != null && !w.vagueTime && HOSTED_MEAL.containsMatchIn(clean)) eventScore += 0.25
     val birthdayMatch = BIRTHDAY_REGEX.find(clean) ?: BIRTHDAY_EN.find(clean)?.takeIf { w.hasAnything }
     if (birthdayMatch != null && (w.hasAnything || clean.contains("geburtstag", ignoreCase = true))) {
       eventScore = maxOf(eventScore, 0.88)

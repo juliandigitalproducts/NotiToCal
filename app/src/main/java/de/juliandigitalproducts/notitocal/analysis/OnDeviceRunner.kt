@@ -32,7 +32,7 @@ object OnDeviceRunner {
     return when (decision.choice) {
       ModelSourceSelector.Choice.SHARED -> sharedOrFallback(context, s, decision.fallbackPath, system, user, maxTokens, prefill)
       ModelSourceSelector.Choice.IMPORTED -> OnDeviceLlm.complete(
-        context, decision.importedPath, s.onDeviceTemplate, system, user, maxTokens, prefill, sourceKey = decision.importedPath,
+        context, decision.importedPath, s.onDeviceTemplate, system, user, maxTokens, s.temperature, prefill, sourceKey = decision.importedPath,
       )
       ModelSourceSelector.Choice.UNAVAILABLE -> error(
         unavailableMessage(decision, s.onDeviceModelFile),
@@ -64,7 +64,7 @@ object OnDeviceRunner {
       OnDeviceLlm.release()
       ModelLoadStatus.sharedLoadError = e.message?.take(200)
       if (fallback != null) {
-        return OnDeviceLlm.complete(context, fallback, s.onDeviceTemplate, system, user, maxTokens, prefill, sourceKey = fallback)
+        return OnDeviceLlm.complete(context, fallback, s.onDeviceTemplate, system, user, maxTokens, s.temperature, prefill, sourceKey = fallback)
       }
       throw e
     }
@@ -73,12 +73,12 @@ object OnDeviceRunner {
   private suspend fun completeShared(context: Context, s: AppSettings, system: String, user: String, maxTokens: Int, prefill: String): String {
     if (OnDeviceLlm.isLoadedKey(s.onDeviceModelUri)) {
       return OnDeviceLlm.complete(
-        context, OnDeviceLlm.loadedPath(), s.onDeviceTemplate, system, user, maxTokens, prefill, sourceKey = s.onDeviceModelUri,
+        context, OnDeviceLlm.loadedPath(), s.onDeviceTemplate, system, user, maxTokens, s.temperature, prefill, sourceKey = s.onDeviceModelUri,
       )
     }
     val opened = SharedModel.open(context, s.onDeviceModelUri)
     return OnDeviceLlm.complete(
-      context, opened.path, s.onDeviceTemplate, system, user, maxTokens, prefill, sourceKey = s.onDeviceModelUri, hold = opened,
+      context, opened.path, s.onDeviceTemplate, system, user, maxTokens, s.temperature, prefill, sourceKey = s.onDeviceModelUri, hold = opened,
     )
   }
 }

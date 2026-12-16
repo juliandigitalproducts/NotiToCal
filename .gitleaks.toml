@@ -105,12 +105,12 @@ regexes = ['''^release(?:Store|Key)Password$''']
 description = "UI-Text CONSOLE_TOKEN ('Bridge-Token (in NotiToCal …') – Beschriftung, kein Token – geprüft 27.11.2026"
 targetRules = ["passwort-zuweisung"]
 condition = "AND"
-paths = ['''(^|/)tools/bridge/strings\.json$''']
+paths = ['''(^|/)app/src/main/assets/bridge/strings/[a-z]+\.json$''']
 regexes = ['''^Bridge-Token$''']
 
 [[allowlists]]
 description = "UI-Texte INVALID_TOKEN/CONSOLE_TOKEN der Telegram-Brücke auf Japanisch/Chinesisch ('トークン…', '令牌…') – Beschriftung ohne Leerzeichen, kein Token – geprüft 04.12.2026"
 targetRules = ["passwort-zuweisung"]
 condition = "AND"
-paths = ['''(^|/)tools/bridge/strings\.json$''']
+paths = ['''(^|/)app/src/main/assets/bridge/strings/[a-z]+\.json$''']
 regexes = ['''^[\p{Han}\p{Hiragana}\p{Katakana}]''']

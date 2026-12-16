@@ -103,19 +103,20 @@ class McpTools(private val app: NotiToCalApp, private val store: McpStore) {
     },
     Tool(
       "get_settings", "Read settings",
-      "All NotiToCal settings as JSON (no API keys or passwords). Keys listed in needs_approval can be changed only after the user approves in the app.",
+      "All NotiToCal settings as JSON (no API keys, passwords, home location, mail accounts or phone number). Keys listed in needs_approval can be changed only after the user approves in the app.",
       setOf(McpAccess.CONFIG, McpAccess.FULL), readOnly = true, schema = objectSchema {},
     ) { _ ->
       buildJsonObject {
-        put("settings", AppJson.encodeToJsonElement(AppSettings.serializer(), app.settings.loaded()))
-        putJsonArray("needs_approval") { APPROVAL_KEYS.sorted().forEach { add(JsonPrimitive(it)) } }
+        val all = AppJson.encodeToJsonElement(AppSettings.serializer(), app.settings.loaded()).jsonObject
+        put("settings", JsonObject(all.filterKeys { it !in HIDDEN_KEYS }))
+        putJsonArray("needs_approval") { all.keys.filter { it !in BLOCKED_KEYS && needsApproval(it) }.sorted().forEach { add(JsonPrimitive(it)) } }
         putJsonArray("not_changeable") { BLOCKED_KEYS.sorted().forEach { add(JsonPrimitive(it)) } }
       }
     },
     Tool(
       "update_settings", "Change settings",
       "Changes settings. Pass {\"changes\": {\"key\": value}} with keys and value types as get_settings returns them. " +
-        "Changes that would send data somewhere else (targets, servers, AI providers, webhooks) wait for the user's approval in the app.",
+        "Only timing, thresholds and display settings apply right away; every other change (targets, servers, AI, sources, automatic actions) waits for the user's approval in the app.",
       setOf(McpAccess.CONFIG, McpAccess.FULL), readOnly = false,
       schema = objectSchema(required = listOf("changes")) { putJsonObject("changes") { put("type", "object"); put("description", "Setting keys and their new values") } },
     ) { c -> updateSettings(c) },
@@ -238,7 +239,7 @@ class McpTools(private val app: NotiToCalApp, private val store: McpStore) {
     // Every value is checked first, also those that wait for approval: nothing is applied or queued when one is wrong.
     val invalidKeys = merge(app.settings.loaded(), changes).second
     if (invalidKeys.isNotEmpty()) throw McpToolError("Invalid value for: " + invalidKeys.joinToString())
-    val (needApproval, direct) = changes.entries.partition { it.key in APPROVAL_KEYS }
+    val (needApproval, direct) = changes.entries.partition { needsApproval(it.key) }
     val applied = if (direct.isEmpty()) emptyList() else applySettings(direct.associate { it.key to it.value })
     val waiting = needApproval.map { (k, v) -> store.addApproval(c.token, k, v) }
     if (waiting.isNotEmpty()) runSafely { Notifier.mcpApproval(app, c.token.name, waiting.map { it.key }) }
@@ -292,19 +293,53 @@ class McpTools(private val app: NotiToCalApp, private val store: McpStore) {
     val BLOCKED_KEYS = setOf("settingsVersion", "algorithmVersion", "sourceAlgorithmVersions", "onboardingDone", "onboardingStep")
 
     /**
-     * Changes that would let data leave the device or reach someone else: they need the user's approval in the app
-     * ("keine Datenweitergabe nach außen ohne ausdrückliche Freigabe").
+     * Settings an AI may change without asking: timing, thresholds, wording and display. None of them lets data leave
+     * the device, captures more, adds or deletes anything on its own or changes what goes into an AI prompt.
+     * Every other key needs the user's approval in the app ("keine Datenweitergabe nach außen ohne ausdrückliche
+     * Freigabe"), also keys added to [AppSettings] later: a new setting is never changeable without approval by accident.
+     */
+    val DIRECT_KEYS = setOf(
+      "addressSuggestions", "advancedMode", "agentMaxTokens", "analysisSchedule", "analysisTimes", "analyzeOnlyCharging",
+      "analyzeOnlyWifi", "antiVocaleCheckMinutes", "blockKeywords", "blockedSenders", "boostKeywords", "compactOverview", "dayFirst",
+      "dedupeMinutes", "defaultEventMinutes", "duplicateAiThreshold", "duplicateCrossCalendar", "duplicateCustomDaysAhead",
+      "duplicateCustomDaysBack", "duplicateIgnoreHolidays", "duplicateRangePreset", "duplicateSelectedCalendarIds",
+      "duplicateThreshold", "eventMinConfidence", "eventTemplateId", "fallbackToRules", "hideWizardsInMenus", "ignorePast",
+      "imapPollMinutes", "jsonMode", "locationRecognitionMode", "locationSearchEffort", "maxDaysAhead", "maxTokens", "minTextLength",
+      "notifyConfirm", "notifyErrors", "notifyOnAdd", "notionDateProperty", "notionTitleProperty", "notionTypeProperty",
+      "onDeviceTemplate", "prefilterThreshold", "quietEndMinute", "quietHours", "quietStartMinute", "reminderMinutes",
+      "requireTimeForEvents", "rulePrefilter", "strictness", "taskMinConfidence", "taskTemplateId", "telegramMaxMsgsPerMinute",
+      "telegramPollMinutes", "telegramRateLimitEnabled", "temperature", "timeoutSeconds", "undatedEventsAsTasks", "urgentImmediately",
+      "voiceBatched", "whatsappMaxMsgsPerMinute", "widgetMemosOnlyActionable",
+    )
+
+    /**
+     * Keys that wait for the user's approval. Only documentation and a check for the tests: what decides is
+     * [needsApproval], which asks for approval for everything outside [DIRECT_KEYS].
      */
     val APPROVAL_KEYS = setOf(
-      "engine", "provider", "providerBaseUrl", "providerModel", "selfHostedUrl", "agentProvider", "agentBaseUrl", "agentModel", "aiRouting",
-      "shareSenderWithAi", "notificationImagesToAi", "screenshotVision",
-      "eventTargets", "taskTargets", "unfilteredTargets", "unfilteredAutoConfidence", "routingRules", "calendarId", "tasksAuthority", "tasksListId",
-      "todoistProjectId", "caldavEventUrl", "caldavTaskUrl", "caldavUser", "notionDatabaseId", "webhookUrl", "webhookBodyTemplate",
-      "sharePackage", "broadcastPackage", "broadcastIncludesSource", "sendSourceToTargets",
-      "imapAccounts", "telegramApiBridgeUrl", "telegramChatId", "monitoredApps",
-      "locationEnrichmentEnabled", "locationSearchSources", "locationOnlineWithLocalEngine",
-      "aliases", "restoreAliases", "diagnosticLoggingEnabled", "storeMessageText",
+      "agentBaseUrl", "agentInstructions", "agentModel", "agentProvider", "aiRouting", "aliases", "analyzeNotificationImages",
+      "antiVocaleAutoImport", "antiVocaleEnabled", "antiVocaleFolderUri", "autoAddConfidence", "autoAddUnsure",
+      "broadcastIncludesSource", "broadcastPackage", "caldavEventUrl", "caldavTaskUrl", "caldavUser", "calendarId", "clipboardEnabled",
+      "deleteAfterProcessing", "diagnosticLoggingEnabled", "duplicateAutoDecide", "duplicateRemovalMode", "duplicateUseAiForUnsure",
+      "engine", "eventMode", "eventTargets", "extraInstructions", "homeCity", "homeLatitude", "homeLongitude", "homePostalCode",
+      "icsEnabled", "icsFolderUri", "ignoreGroupChats", "imapAccounts", "imapEnabled", "imapTimeWindowHours", "keepLogDays",
+      "locationEnrichmentEnabled", "locationOnlineWithLocalEngine", "locationSampleMinutes", "locationSampling",
+      "locationSearchSources", "memoSummary", "mergeDuplicateEvents", "monitoredApps", "notificationImagesToAi",
+      "notificationsEnabled", "notifyMemoText", "notionDatabaseId", "ocrEngineMode", "onDeviceModelFile", "onDeviceModelName",
+      "onDeviceModelUri", "paused", "provider", "providerBaseUrl", "providerModel", "restoreAliases", "routingRules",
+      "screenshotAppFilter", "screenshotApps", "screenshotFolderUris", "screenshotVision", "screenshotsEnabled", "selfHostedUrl",
+      "sendSourceToTargets", "senderInTitle", "shareEnabled", "sharePackage", "shareSenderWithAi", "smsFilterMode", "smsFilterSenders",
+      "smsIgnore2fa", "smsRcsEnabled", "storeMessageText", "storeScreenshotHistory", "taskMode", "taskTargets", "tasksAuthority",
+      "tasksListId", "telegramApiBridgeUrl", "telegramApiConnectedUser", "telegramApiEnabled", "telegramApiId", "telegramChatId",
+      "telegramDialogs", "telegramEnabled", "telegramFilterMode", "telegramPhone", "telegramTimeWindowHours", "todoistProjectId",
+      "unfilteredAutoConfidence", "unfilteredTargets", "webhookBodyTemplate", "webhookUrl", "whatsappBusinessEnabled",
+      "whatsappEnabled", "whatsappFilterContacts", "whatsappFilterMode", "whatsappIgnoreGroups", "whatsappPersonalEnabled",
     )
+
+    /** Personal data get_settings leaves out: the home location, mail accounts and the phone number. */
+    val HIDDEN_KEYS = setOf("homeLatitude", "homeLongitude", "homeCity", "homePostalCode", "imapAccounts", "telegramPhone", "telegramApiConnectedUser")
+
+    fun needsApproval(key: String): Boolean = key !in DIRECT_KEYS
   }
 }
 

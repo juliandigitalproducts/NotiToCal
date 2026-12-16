@@ -6,6 +6,8 @@ package de.juliandigitalproducts.notitocal.mcp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -74,7 +76,8 @@ class McpGateway(private val store: McpStore, private val protocol: McpProtocol)
   suspend fun handle(req: McpHttpRequest): McpHttpResponse {
     if (!req.viaPublicRoute && !HomeNetwork.isHome(req.remote)) return plain(403, "Only reachable from the home network")
     if (req.path.substringBefore('?') != PATH) return plain(404, "Not found")
-    req.headers["origin"]?.let { origin -> if (origin != "null") return plain(403, "Browser requests are not accepted") }
+    // Any Origin, also "null" (sandboxed frames, file pages), comes from a browser: MCP clients send none.
+    if (req.headers.containsKey("origin")) return plain(403, "Browser requests are not accepted")
     when (req.method) {
       "POST" -> Unit
       // No server-sent event stream: answers always come with the POST (allowed by the Streamable HTTP transport).
@@ -113,8 +116,14 @@ class McpGateway(private val store: McpStore, private val protocol: McpProtocol)
  * Plain HTTP/1.1 server for the home network (MCP "Streamable HTTP", answers as application/json). It binds only to the
  * device's Wi-Fi/Ethernet address [bindAddress] (never to mobile data) and closes every connection after one answer.
  * Plain HTTP is acceptable here because it never leaves the home network; the token still guards every call.
+ * Reading a request and writing its answer each have an overall deadline ([deadlineMillis]), so a slow or stalled
+ * client cannot keep one of the few connection slots, even without a token.
  */
-class LanHttpTransport(private val bindAddress: InetAddress, private val requestedPort: Int) : McpTransport {
+class LanHttpTransport(
+  private val bindAddress: InetAddress,
+  private val requestedPort: Int,
+  private val deadlineMillis: Long = DEADLINE_MILLIS,
+) : McpTransport {
   override val name = "lan"
   @Volatile override var port: Int = 0
     private set
@@ -156,11 +165,19 @@ class LanHttpTransport(private val bindAddress: InetAddress, private val request
   private suspend fun serve(socket: Socket, handler: suspend (McpHttpRequest) -> McpHttpResponse) {
     socket.soTimeout = READ_TIMEOUT_MILLIS
     val input = BufferedInputStream(socket.getInputStream())
-    val response = runCatching { read(input, socket.inetAddress) }.fold(
+    val read = withDeadline(socket) { runCatching { read(input, socket.inetAddress) } }
+    if (socket.isClosed) return // the deadline ran out
+    val response = read.fold(
       onSuccess = { req -> req?.let { runCatching { handler(it) }.getOrElse { McpHttpResponse(500, "Internal error", "text/plain") } } },
       onFailure = { McpHttpResponse(400, "Bad request", "text/plain") },
     ) ?: return
-    write(socket, response)
+    withDeadline(socket) { runCatching { write(socket, response) } }
+  }
+
+  /** Runs the blocking [block] and closes [socket] when it takes longer than [deadlineMillis] (that ends the block). */
+  private suspend fun <T> withDeadline(socket: Socket, block: () -> T): T = coroutineScope {
+    val watchdog = launch(Dispatchers.IO) { delay(deadlineMillis); runCatching { socket.close() } }
+    try { block() } finally { watchdog.cancel() }
   }
 
   private fun read(input: InputStream, remote: InetAddress?): McpHttpRequest? {
@@ -217,6 +234,8 @@ class LanHttpTransport(private val bindAddress: InetAddress, private val request
     private const val BACKLOG = 16
     private const val MAX_CONNECTIONS = 8
     private const val READ_TIMEOUT_MILLIS = 15_000
+    /** Overall time for receiving one request, and again for sending its answer. */
+    const val DEADLINE_MILLIS = 20_000L
     private const val MAX_HEADER_BYTES = 16 * 1024
     private const val MAX_BODY_BYTES = 512 * 1024
   }
