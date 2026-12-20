@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,7 +62,11 @@ fun NotificationAccessDisclosure() {
       DisclosurePoint(Icons.Filled.Visibility, stringResource(R.string.disc_what_title), stringResource(R.string.notif_disc_what)),
       DisclosurePoint(Icons.Filled.EventAvailable, stringResource(R.string.disc_why_title), stringResource(R.string.notif_disc_why)),
       DisclosurePoint(Icons.Filled.Cloud, stringResource(R.string.disc_where_title), stringResource(R.string.notif_disc_where)),
-      DisclosurePoint(Icons.Filled.History, stringResource(R.string.disc_store_title), stringResource(R.string.notif_disc_store, s.keepLogDays)),
+      DisclosurePoint(
+        Icons.Filled.History,
+        stringResource(R.string.disc_store_title),
+        stringResource(R.string.notif_disc_store, pluralStringResource(R.plurals.days, s.keepLogDays, s.keepLogDays)),
+      ),
     ),
     footer = stringResource(R.string.notif_disc_next),
     testTag = "notification_disclosure",

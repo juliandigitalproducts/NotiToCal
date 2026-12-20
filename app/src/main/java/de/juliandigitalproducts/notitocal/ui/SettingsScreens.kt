@@ -228,12 +228,11 @@ fun SettingsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) {
               Icon(group.icon, null, tint = tone.onContainer, modifier = Modifier.size(20.dp))
               Text(group.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
-            TileGrid(group.tiles, stretchLastRow = true, spacing = Gaps.Edge) { tile, wide ->
+            TileGrid(group.tiles, stretchLastRow = true, spacing = Gaps.Edge) { tile, _ ->
               SettingTile(
                 title = tile.title,
                 subtitle = tile.subtitle,
                 icon = tile.icon,
-                wide = wide,
                 iconContainer = tone.accent,
                 iconTint = tone.onAccent,
                 onClick = { onOpen(tile.route) },

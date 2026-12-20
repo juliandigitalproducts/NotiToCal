@@ -54,20 +54,20 @@ class SetupModelDownloadE2eTest {
     device.wait(Until.findObject(By.text(text)), timeoutMs) ?: throw AssertionError("\"$text\" not shown")
 
   /** Scrolls the step's content until [selector] is visible (the wizard and the model list are scrollable). */
-  private fun scrollTo(selector: BySelector): UiObject2 {
+  private fun scrollTo(selector: BySelector, bottom: Int = device.displayHeight * 3 / 4): UiObject2 {
     repeat(10) {
       // Only take it when it is clear of the wizard's bottom bar (Back / Next), which covers the lowest part.
-      device.wait(Until.findObject(selector), 1_000)?.takeIf { it.visibleBounds.centerY() < device.displayHeight * 3 / 4 }?.let { return it }
+      device.wait(Until.findObject(selector), 1_000)?.takeIf { it.visibleBounds.centerY() < bottom }?.let { return it }
       device.swipe(device.displayWidth / 2, device.displayHeight * 2 / 3, device.displayWidth / 2, device.displayHeight / 3, 20)
     }
     throw AssertionError("$selector not found")
   }
 
   /** Taps [label] (scrolling to it) until [expected] appears – a tap during a scroll fling can get lost. */
-  private fun tapUntil(label: String, expected: String) {
+  private fun tapUntil(label: String, expected: String, bottom: Int = device.displayHeight * 3 / 4) {
     repeat(3) {
       device.waitForIdle()
-      scrollTo(By.text(label)).click()
+      scrollTo(By.text(label), bottom).click()
       if (device.wait(Until.hasObject(By.text(expected)), 5_000)) return
     }
     throw AssertionError("tapping \"$label\" did not show \"$expected\"")
@@ -76,6 +76,10 @@ class SetupModelDownloadE2eTest {
   private fun launch() {
     val intent = Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     app.startActivity(intent)
+    // An idle launcher is not proof that the activity has reached the foreground.
+    if (!device.wait(Until.hasObject(By.pkg(app.packageName)), 20_000)) {
+      throw AssertionError("Setup activity did not reach the foreground")
+    }
     device.waitForIdle()
   }
 
@@ -91,6 +95,96 @@ class SetupModelDownloadE2eTest {
     device.pressHome()
     dummyModel?.delete() // only the file this test created
     runBlocking { app.settings.update { saved } }
+  }
+
+  @Test fun monitoredAppsCanBeFilteredByPackageName() {
+    runBlocking { app.settings.update { it.copy(onboardingDone = true) } }
+    launch()
+    val tab = waitText(s(R.string.nav_sources))
+    val bottom = tab.visibleBounds.top
+    tab.click()
+    tapUntil(s(R.string.source_notifications), s(R.string.perm_listener), bottom)
+    tapUntil(s(R.string.monitored_apps), s(R.string.search), bottom)
+    val field = device.findObject(By.clazz("android.widget.EditText"))
+    val settings = "com.android.settings"
+    field.text = settings
+    waitText(settings)
+    field.text = "org.example.nonexistent"
+    assertTrue(device.wait(Until.gone(By.text(settings)), 5_000))
+    field.text = settings
+    waitText(settings)
+  }
+
+  @Test fun newRoutingRuleOpensTheEditorAndKeepsItsName() {
+    runBlocking { app.settings.update { it.copy(onboardingDone = true, routingRules = emptyList()) } }
+    launch()
+    val tab = waitText(s(R.string.nav_targets))
+    val bottom = tab.visibleBounds.top
+    tab.click()
+    tapUntil(s(R.string.routing_rules), s(R.string.routing_empty), bottom)
+    tapUntil(s(R.string.routing_add), s(R.string.routing_edit), bottom)
+    val name = "Example calendar"
+    val field = device.wait(Until.findObject(By.clazz("android.widget.EditText")), 5_000)
+      ?: throw AssertionError("Rule name field missing")
+    field.text = name
+    waitText(name)
+    device.waitForIdle()
+    device.findObject(By.desc(s(R.string.back))).click()
+    waitText(name)
+    assertTrue(app.settings.current.routingRules.single().name == name)
+  }
+
+  @Test fun settingsTilesOpenTheirPagesAndPreserveScrollPositionOnReturn() {
+    runBlocking { app.settings.update { it.copy(onboardingDone = true) } }
+    launch()
+    // After navigating, the page title and the bottom tab share a label.
+    val tab = waitText(s(R.string.nav_settings))
+    val bottom = tab.visibleBounds.top
+    tab.click()
+    waitText(s(R.string.section_engine))
+    val pages = listOf(
+      R.string.section_templates to R.string.style_sample_input_label,
+      R.string.section_sources to R.string.sources_dashboard_intro,
+      R.string.section_targets to R.string.targets_card_events_title,
+      R.string.monitored_folders to R.string.folders_screenshots,
+      R.string.duplicates_title to R.string.dup_tab_finder,
+      R.string.set_locations_title to R.string.loc_auto_group,
+      R.string.section_battery to R.string.analysis_schedule,
+      R.string.wizards_overview_title to R.string.wz_onboarding_title,
+      R.string.full_history_title to R.string.full_history_search_placeholder,
+      R.string.section_privacy to R.string.hiw_open,
+      R.string.mcp_title to R.string.mcp_enable,
+      R.string.statistics_title to R.string.stat_period,
+      R.string.diagnose_and_backup to R.string.diagnose_tab_backup,
+    )
+    for ((tile, content) in pages) {
+      tapUntil(s(tile), s(content), bottom)
+      device.pressBack()
+      waitText(s(tile))
+    }
+  }
+
+  @Test fun deferredSetupStillAllowsReadingAllGuidePagesAndPrivacyNotices() {
+    launch()
+    waitText(s(R.string.wizard_later)).click()
+    waitText(s(R.string.setup_banner_title))
+    waitText(s(R.string.nav_settings)).click()
+    tapUntil(s(R.string.section_privacy), s(R.string.hiw_open))
+    tapUntil(s(R.string.hiw_open), s(R.string.hiw_1_title))
+    val titles = listOf(
+      R.string.hiw_2_title, R.string.hiw_3_title, R.string.hiw_4_title, R.string.hiw_5_title,
+      R.string.hiw_6_title, R.string.hiw_7_title, R.string.hiw_8_title,
+    )
+    for (title in titles) {
+      device.waitForIdle()
+      waitText(s(R.string.next)).click()
+      waitText(s(title))
+    }
+    waitText(s(R.string.ok)).click()
+    waitText(s(R.string.hiw_open))
+    tapUntil(s(R.string.licenses_google), s(R.string.licenses_google_intro))
+    device.pressBack()
+    waitText(s(R.string.licenses_open))
   }
 
   @Test fun setupContinuesAtTheSameStepAfterTheModelDownload() {

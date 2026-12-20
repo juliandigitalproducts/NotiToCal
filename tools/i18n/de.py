@@ -1453,7 +1453,7 @@ S = {
 "notif_disc_what": "Name der App, Absender, Titel und Text der Benachrichtigungen deiner ausgewählten Apps, auf Wunsch auch angehängte Bilder. Benachrichtigungen anderer Apps werden nicht gespeichert.",
 "notif_disc_why": "Nur um Termine und Aufgaben zu erkennen und einzutragen. Keine Werbung, kein Tracking, kein Verkauf von Daten.",
 "notif_disc_where": "Auf deinem Gerät, mit Regeln oder der KI auf dem Gerät. Nur wenn du selbst einen KI-Dienst oder deinen eigenen Server einrichtest, geht der Nachrichtentext an genau diesen Dienst.",
-"notif_disc_store": "Nachrichten und erkannte Einträge bleiben im Verlauf auf diesem Gerät, höchstens %1$d Tage (einstellbar). An den Entwickler wird nichts übertragen. Du kannst den Zugriff jederzeit in den Android-Einstellungen widerrufen.",
+"notif_disc_store": "Nachrichten und erkannte Einträge bleiben im Verlauf auf diesem Gerät, höchstens %1$s (einstellbar). An den Entwickler wird nichts übertragen. Du kannst den Zugriff jederzeit in den Android-Einstellungen widerrufen.",
 "notif_disc_next": "Nach „Zustimmen“ öffnet Android die Einstellungen für den Benachrichtigungszugriff. Schalte dort NotiToCal ein.",
 "loc_disc_title": "Standortverlauf",
 "loc_disc_intro": "NotiToCal kann sich merken, an welchen Orten du warst. Damit ordnet die App Angaben wie „beim Italiener“ oder „zum Zahnarzt“ in Terminen dem richtigen Ort zu.",

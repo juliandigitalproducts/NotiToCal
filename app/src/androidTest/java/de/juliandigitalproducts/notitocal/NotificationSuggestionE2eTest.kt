@@ -12,6 +12,7 @@ import androidx.test.uiautomator.Until
 import de.juliandigitalproducts.notitocal.capture.NotificationCaptureService
 import de.juliandigitalproducts.notitocal.data.ActionMode
 import de.juliandigitalproducts.notitocal.data.AiEngine
+import de.juliandigitalproducts.notitocal.data.AnalysisSchedule
 import de.juliandigitalproducts.notitocal.data.LocationRecognitionMode
 import de.juliandigitalproducts.notitocal.data.LogEntry
 import de.juliandigitalproducts.notitocal.data.TargetType
@@ -20,7 +21,6 @@ import de.juliandigitalproducts.notitocal.model.Status
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -81,6 +81,8 @@ class NotificationSuggestionE2eTest {
           onboardingDone = true,
           paused = false,
           engine = AiEngine.RULES,
+          // The scheduled default can defer tomorrow’s appointment until the next batch.
+          analysisSchedule = AnalysisSchedule.IMMEDIATE,
           locationRecognitionMode = LocationRecognitionMode.FAST,
           locationEnrichmentEnabled = false,
           notificationsEnabled = true,
@@ -110,8 +112,18 @@ class NotificationSuggestionE2eTest {
 
     device.openNotification()
     val found = app.getString(R.string.notif_event_found)
-    assertNotNull("suggestion notification", device.wait(Until.findObject(By.textStartsWith(found)), 15_000))
-    device.pressBack()
+    val notification = device.wait(Until.findObject(By.textStartsWith(found)), 15_000)
+      ?: throw AssertionError("Missing suggestion notification")
+    notification.click()
+    assertTrue(device.wait(Until.hasObject(By.text(app.getString(R.string.entry_event))), 15_000))
+    val delete = device.wait(Until.findObject(By.desc(app.getString(R.string.delete))), 5_000)
+      ?: throw AssertionError("Missing delete action")
+    delete.click()
+    val dialog = By.text(app.getString(R.string.delete_entry))
+    assertTrue(device.wait(Until.hasObject(dialog), 5_000))
+    device.findObject(By.text(app.getString(R.string.cancel))).click()
+    assertTrue(device.wait(Until.gone(dialog), 5_000))
+    assertEquals(entry.id, entryWithText("Café Lotte")?.id)
   }
 
   @Test fun noiseGivesNoSuggestion() {

@@ -106,6 +106,7 @@ internal object TitleBuilder {
     topic("""kaffee|coffee""", "Kaffee", "Coffee"),
     topic("""frühstück|breakfast|brunch"""),
     topic("""abendessen|mittagessen|dinner|lunch"""),
+    topic("""dinnr""", "Abendessen", "Dinner"),
     topic("""restaurant|essen\s+gehen|(?:zu|was|etwas|zusammen)\s+essen|essen|meal""", "Essen", "Meal"),
     topic("""kino|movie|cinema|film""", "Kino", "Movie"),
     topic("""theater|theatre|konzert|concert|oper|opera|musical"""),

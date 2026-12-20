@@ -720,7 +720,7 @@
   <string name="notif_agent_done">AI routine: %1$s</string>
   <string name="notif_disc_intro">NotiToCal reads the notifications of the apps you choose to find appointments and tasks in them and add them to your calendar or task app. This also happens when NotiToCal is closed or not in use.</string>
   <string name="notif_disc_next">After “Agree”, Android opens the notification access settings. Turn on NotiToCal there.</string>
-  <string name="notif_disc_store">Messages and detected entries stay in the history on this device for at most %1$d days (adjustable). Nothing is sent to the developer. You can withdraw access at any time in the Android settings.</string>
+  <string name="notif_disc_store">Messages and detected entries stay in the history on this device for at most %1$s (adjustable). Nothing is sent to the developer. You can withdraw access at any time in the Android settings.</string>
   <string name="notif_disc_title">Access to notifications</string>
   <string name="notif_disc_what">App name, sender, title and text of the notifications of your chosen apps, and attached images if you turn that on. Notifications of other apps are not stored.</string>
   <string name="notif_disc_where">On your device, with rules or the on-device AI. Only if you set up an AI service or your own server yourself does the message text go to exactly that service.</string>

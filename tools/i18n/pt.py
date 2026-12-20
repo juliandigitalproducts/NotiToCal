@@ -1453,7 +1453,7 @@ S = {
 "notif_disc_what": "Nome da app, remetente, título e texto das notificações das apps escolhidas e, se ativares, imagens anexadas. As notificações de outras apps não são guardadas.",
 "notif_disc_why": "Apenas para detetar e adicionar compromissos e tarefas. Sem anúncios, sem rastreio, sem venda de dados.",
 "notif_disc_where": "No teu dispositivo, com regras ou a IA do dispositivo. Só se configurares tu um serviço de IA ou o teu próprio servidor é que o texto da mensagem vai exatamente para esse serviço.",
-"notif_disc_store": "As mensagens e as entradas detetadas ficam no histórico deste dispositivo no máximo %1$d dias (ajustável). Nada é enviado ao programador. Podes revogar o acesso a qualquer momento nas definições do Android.",
+"notif_disc_store": "As mensagens e as entradas detetadas ficam no histórico deste dispositivo no máximo %1$s (ajustável). Nada é enviado ao programador. Podes revogar o acesso a qualquer momento nas definições do Android.",
 "notif_disc_next": "Depois de «Concordar», o Android abre as definições de acesso às notificações. Ativa lá o NotiToCal.",
 "loc_disc_title": "Histórico de localizações",
 "loc_disc_intro": "O NotiToCal pode lembrar-se dos lugares onde estiveste. Assim a app associa expressões como «no italiano» ou «ao dentista» nos compromissos ao lugar certo.",

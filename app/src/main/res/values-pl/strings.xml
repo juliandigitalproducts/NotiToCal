@@ -719,7 +719,7 @@
   <string name="notif_agent_done">Rutyna AI: %1$s</string>
   <string name="notif_disc_intro">NotiToCal czyta powiadomienia wybranych przez Ciebie aplikacji, aby znaleźć w nich terminy i zadania i dodać je do kalendarza lub aplikacji z zadaniami. Dzieje się to także wtedy, gdy NotiToCal jest zamknięty lub nieużywany.</string>
   <string name="notif_disc_next">Po „Zgadzam się” Android otworzy ustawienia dostępu do powiadomień. Włącz tam NotiToCal.</string>
-  <string name="notif_disc_store">Wiadomości i rozpoznane wpisy pozostają w historii na tym urządzeniu najwyżej %1$d dni (z możliwością zmiany). Nic nie jest przesyłane do dewelopera. Dostęp możesz w każdej chwili wycofać w ustawieniach Androida.</string>
+  <string name="notif_disc_store">Wiadomości i rozpoznane wpisy pozostają w historii na tym urządzeniu najwyżej %1$s (z możliwością zmiany). Nic nie jest przesyłane do dewelopera. Dostęp możesz w każdej chwili wycofać w ustawieniach Androida.</string>
   <string name="notif_disc_title">Dostęp do powiadomień</string>
   <string name="notif_disc_what">Nazwa aplikacji, nadawca, tytuł i treść powiadomień wybranych aplikacji, a po włączeniu także załączone obrazy. Powiadomienia innych aplikacji nie są zapisywane.</string>
   <string name="notif_disc_where">Na Twoim urządzeniu, za pomocą reguł lub AI na urządzeniu. Tylko jeśli sam skonfigurujesz usługę AI lub własny serwer, treść wiadomości trafia dokładnie do tej usługi.</string>

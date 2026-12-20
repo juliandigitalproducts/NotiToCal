@@ -719,7 +719,7 @@
   <string name="notif_agent_done">AIルーチン: %1$s</string>
   <string name="notif_disc_intro">NotiToCal は、選択したアプリの通知を読み取って予定やタスクを見つけ、カレンダーやタスクアプリに追加します。これは NotiToCal を閉じているときや使用していないときにも行われます。</string>
   <string name="notif_disc_next">「同意する」を押すと、Android の通知へのアクセス設定が開きます。そこで NotiToCal をオンにしてください。</string>
-  <string name="notif_disc_store">メッセージと検出された項目は、この端末の履歴に最大 %1$d 日間（変更可能）保存されます。開発者には何も送信されません。アクセスは Android の設定でいつでも取り消せます。</string>
+  <string name="notif_disc_store">メッセージと検出された項目は、この端末の履歴に最大 %1$s間（変更可能）保存されます。開発者には何も送信されません。アクセスは Android の設定でいつでも取り消せます。</string>
   <string name="notif_disc_title">通知へのアクセス</string>
   <string name="notif_disc_what">選択したアプリの通知のアプリ名、送信者、タイトル、本文、およびオンにした場合は添付画像。その他のアプリの通知は保存されません。</string>
   <string name="notif_disc_where">端末上で、ルールまたは端末上の AI により処理します。自分で AI サービスや独自サーバーを設定した場合に限り、メッセージ本文がそのサービスに送られます。</string>

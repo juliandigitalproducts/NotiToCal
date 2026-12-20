@@ -1453,7 +1453,7 @@ S = {
 "notif_disc_what": "Nombre de la app, remitente, título y texto de las notificaciones de las apps elegidas y, si lo activas, las imágenes adjuntas. Las notificaciones de otras apps no se guardan.",
 "notif_disc_why": "Solo para detectar y añadir citas y tareas. Sin anuncios, sin seguimiento, sin venta de datos.",
 "notif_disc_where": "En tu dispositivo, con reglas o la IA del dispositivo. Solo si configuras tú mismo un servicio de IA o tu propio servidor, el texto del mensaje va exactamente a ese servicio.",
-"notif_disc_store": "Los mensajes y las entradas detectadas permanecen en el historial de este dispositivo como máximo %1$d días (ajustable). No se envía nada al desarrollador. Puedes revocar el acceso en cualquier momento en los ajustes de Android.",
+"notif_disc_store": "Los mensajes y las entradas detectadas permanecen en el historial de este dispositivo como máximo %1$s (ajustable). No se envía nada al desarrollador. Puedes revocar el acceso en cualquier momento en los ajustes de Android.",
 "notif_disc_next": "Tras «Aceptar», Android abre los ajustes de acceso a notificaciones. Activa allí NotiToCal.",
 "loc_disc_title": "Historial de ubicaciones",
 "loc_disc_intro": "NotiToCal puede recordar los lugares en los que has estado. Así la app asocia expresiones como «en el italiano» o «al dentista» de tus citas con el lugar correcto.",

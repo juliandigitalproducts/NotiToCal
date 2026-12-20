@@ -1453,7 +1453,7 @@ S = {
 "notif_disc_what": "Seçtiğin uygulamaların bildirimlerindeki uygulama adı, gönderen, başlık ve metin, açarsan ekli görseller de. Diğer uygulamaların bildirimleri kaydedilmez.",
 "notif_disc_why": "Yalnızca randevuları ve görevleri bulmak ve eklemek için. Reklam yok, izleme yok, veri satışı yok.",
 "notif_disc_where": "Cihazında, kurallarla veya cihaz üzerindeki yapay zekâ ile. Yalnızca kendin bir yapay zekâ hizmeti veya kendi sunucunu kurarsan mesaj metni tam olarak o hizmete gider.",
-"notif_disc_store": "Mesajlar ve bulunan kayıtlar bu cihazdaki geçmişte en fazla %1$d gün (ayarlanabilir) kalır. Geliştiriciye hiçbir şey gönderilmez. Erişimi Android ayarlarından istediğin zaman geri çekebilirsin.",
+"notif_disc_store": "Mesajlar ve bulunan kayıtlar bu cihazdaki geçmişte en fazla %1$s (ayarlanabilir) kalır. Geliştiriciye hiçbir şey gönderilmez. Erişimi Android ayarlarından istediğin zaman geri çekebilirsin.",
 "notif_disc_next": "“Kabul et” sonrasında Android bildirim erişimi ayarlarını açar. Orada NotiToCal'ı aç.",
 "loc_disc_title": "Konum geçmişi",
 "loc_disc_intro": "NotiToCal bulunduğun yerleri hatırlayabilir. Böylece uygulama randevulardaki “İtalyan restoranında” veya “dişçiye” gibi ifadeleri doğru yerle eşleştirir.",

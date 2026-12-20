@@ -180,14 +180,13 @@ fun categoryTones(): List<CategoryTone> {
   )
 }
 
-/** Modern 2-column or grid tile for the main settings dashboard. A [wide] tile shows its whole description. */
+/** Settings tiles use the intrinsic row height so translated titles and descriptions can wrap. */
 @Composable
 fun SettingTile(
   title: String,
   icon: ImageVector,
   modifier: Modifier = Modifier,
   subtitle: String? = null,
-  wide: Boolean = false,
   iconContainer: Color = MaterialTheme.colorScheme.primaryContainer,
   iconTint: Color = MaterialTheme.colorScheme.onPrimaryContainer,
   onClick: () -> Unit,
@@ -228,8 +227,6 @@ fun SettingTile(
         title,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
-        maxLines = if (wide) 2 else 1,
-        overflow = TextOverflow.Ellipsis,
       )
       if (!subtitle.isNullOrBlank()) {
         Spacer(Modifier.height(2.dp))
@@ -237,8 +234,6 @@ fun SettingTile(
           subtitle,
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = if (wide) Int.MAX_VALUE else 2,
-          overflow = TextOverflow.Ellipsis,
           lineHeight = 15.sp,
         )
       }

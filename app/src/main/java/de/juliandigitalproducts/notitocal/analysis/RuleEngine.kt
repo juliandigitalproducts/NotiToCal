@@ -53,6 +53,7 @@ object RuleEngine {
     // de
     "vergiss nicht" to 0.55, "nicht vergessen" to 0.55, "denk dran" to 0.5, "denk daran" to 0.5, "erinnere" to 0.45, "erinnerung" to 0.4,
     "kannst du" to 0.35, "könntest du" to 0.35, "würdest du" to 0.3, "bitte" to 0.15, "musst" to 0.35, "muss" to 0.25, "müssen" to 0.25,
+    "paket abholen" to 0.55, "sendung abholen" to 0.55, "bestellung abholen" to 0.55,
     "sollst" to 0.3, "solltest" to 0.3, "erledigen" to 0.45, "kaufen" to 0.4, "besorgen" to 0.4, "mitbringen" to 0.4, "bezahlen" to 0.45,
     "überweisen" to 0.45, "zurückrufen" to 0.5, "ruf mich an" to 0.4, "schicken" to 0.3, "senden" to 0.25, "abgeben" to 0.4,
     "einreichen" to 0.45, "deadline" to 0.5, "frist" to 0.45, "fällig" to 0.45, "todo" to 0.5, "to-do" to 0.5, "aufgabe" to 0.4,
@@ -185,6 +186,18 @@ object RuleEngine {
     """(?<=\b(?:Raum|Räume|Room|Zimmer|Saal|Halle|Hall|Salle|Sala|Stanza|Sali|Pokój|Gebäude|Building|Haus|Etage|Floor|Gate|Gleis|Track))\s+(?:[A-ZÄÖÜ](?![\w'’\-])|\d+(?:\.\d+)+[a-z]?)"""
   /** "St. Pauli", "St.-Marien-Kirche", "Bhf. Altona", "Hbf. Gleis 5": the abbreviation's dot belongs to the place. */
   private const val PLACE_ABBR = """(?:St|Hbf|Bhf|Bf)\.(?:-\p{Lu}[\w'’\-]*)?(?=[\s,]|-|$)"""
+  // Keep travel context mandatory. "nach Feierabend" and "from CEO" are not places.
+  private val TRAVEL_PLACE = rx(
+    """\b(?:(?i:(?:ausflug|betriebsausflug|fahrt|reise|flug)\s+nach)\s+(\p{Lu}[\p{L}’'-]+)|(?i:(?:flight|departs?|departure)\b[^\r\n.!?]{0,60}\bfrom)\s+([A-Z]{3})\b)""",
+    ignoreCase = false,
+  )
+  // A named venue can follow the question, separated by punctuation or an emoji.
+  private val VENUE_AFTER_QUESTION = rx(
+    """\?[^\p{L}\d]{1,14}((?:Cinema|Kino|Theater|Café|Cafe|Restaurant|Hotel|Museum)(?:[ \t]+\p{Lu}[\p{L}'’-]+){1,3})[.!]?\s*$""",
+    ignoreCase = false,
+  )
+  private val PUBLIC_VENUE = rx("""\bat the ((?:(?:community|sports|trampoline|train|bus|shopping|city) )?(?:park|cent(?:er|re)|station|library|museum|airport|gym|cinema|stadium))\b""")
+  private val FAMILY_PLACE = rx("""\b(?i:bei\s+(?:oma|opa|mama|papa|meinen eltern)\s+in)\s+(\p{Lu}[\p{L}’'-]+)""", ignoreCase = false)
   private val LOCATION_PREFIX = rx("""(?:(?<!\S)@|\b(?:am|im|in der|in|bei|beim|an der|an dem|an|at|chez|au|à la|en el|en la|en|nel|nella|al|presso|no|na|em|w|we))\s+((?:$PLACE_ABBR|[A-ZÄÖÜÉÈÀÁÍÓÚ][\w'’\-]+)(?:$ROOM_SUFFIX|\s+(?:$PLACE_ABBR|[A-ZÄÖÜÉÈÀÁÍÓÚ][\w'’\-]+|\d+[a-z]?)){0,3})""", ignoreCase = false)
   /**
    * Without a colon (Erkennungstest 03.12.2026): "treffpunkt Bhf. Ost", "Treffpunkt ist am Haupteingang", "meeting point
@@ -193,7 +206,7 @@ object RuleEngine {
   private val MEETING_POINT = rx("""(?:^|[\s,(])(?i:treffpunkt|meeting\s+point|meetingpoint)\s+(?:(?i:ist|is)\s+)?(?:(?i:am|an\s+der|beim|vor\s+dem|vorm|at|at\s+the)\s+)?([A-ZÄÖÜ][^\n\r;!?,]*)""", ignoreCase = false)
   /** Chinese "在星巴克见面" (meet at Starbucks): the place between 在 and the verb of meeting. */
   private val ZH_AT_PLACE = rx("""在([\p{IsHan}A-Za-z0-9]{2,12}?)(?:门口|附近)?(?:见面|碰头|集合|吃饭|聚餐|开会|等你|等)""")
-  private val LABELLED_LOCATION = rx("""(?i)\b(?:Ort|Location|Treffpunkt|Adresse|Address|Wo|Place|Lieu|Ubicación|Posizione|Lokalizacja)\s*[:=]\s*([^\n\r;!]+)""")
+  private val LABELLED_LOCATION = rx("""(?i)\b(?:Ort|Location|Treffpunkt|Adresse|Address|Wo|Where|Place|Lieu|Ubicación|Posizione|Lokalizacja)\s*[:=]\s*([^\n\r;!]+)""")
   private val CRYPTIC_GLUE_CHARS = "%&$#*~^=_+|\\<>{}@"
   private val CRYPTIC_GLUED_TOKEN = Regex("""[\p{L}\d]+(?:[%&$#*~^=_+|\\<>{}]+[\p{L}\d]+)+""")
   private val COMMON_TITLE_WORDS = setOf(
@@ -430,6 +443,10 @@ object RuleEngine {
       // "在明天下午见面" is a time, no place.
       if (!DateParser.parse(zh, LocalDateTime.of(2000, 1, 1, 0, 0)).hasAnything) validLoc(zh)?.let { return it }
     }
+    for (pattern in listOf(TRAVEL_PLACE, FAMILY_PLACE, PUBLIC_VENUE, VENUE_AFTER_QUESTION)) {
+      val place = pattern.find(clean)?.groupValues?.drop(1)?.firstOrNull { it.isNotBlank() } ?: continue
+      if (!DateWords.isDateWord(place)) validLoc(place)?.let { return it }
+    }
     LOCATION_PREFIX.findAll(clean).forEach { m ->
       // "beim Italiener Freitag 19 Uhr" → "Italiener": the place ends before the first date word.
       val loc = m.groupValues[1].trim().split(' ').takeWhile { !DateWords.isDateWord(it) }.joinToString(" ")
@@ -536,6 +553,18 @@ object RuleEngine {
   private const val AT_HOME = """(?:bei\s+(?:uns|mir)|at\s+(?:ours|mine|our\s+place|my\s+place))"""
   private val HOSTED_MEAL = rx("""\b$MEAL\b[^.!?\n]{0,80}\b$AT_HOME\b|\b$AT_HOME\b[^.!?\n]{0,80}\b$MEAL\b""")
 
+  private val PERSONAL_PICKUP = rx(
+    """\b(?:hol(?:e|en|st|t)?\s+(?:(?:ich|wir|du|ihr)\s+)?(?:mich|dich|euch|uns)\s+(?:[\p{L}\d:]+\s+){0,5}ab|pick\s+(?:you|me|us)\s+up)\b""",
+  )
+
+  /** A short invitation needs an activity in addition to an explicit day and a time. */
+  private fun informalPlan(text: String, whenParsed: ParsedWhen, scores: Scores): Boolean {
+    if (!whenParsed.dateExplicit || whenParsed.time == null || scores.action >= 0.35 || whenParsed.deadline) return false
+    if (PERSONAL_PICKUP.containsMatchIn(text)) return true
+    if ('?' !in text || text.length > 120 || scores.task > 0) return false
+    return TitleBuilder.activity(text, TextLang.of(text)) != null
+  }
+
   /** Extra weight of an announced delivery day / window (pre-filter and event score). */
   private const val DELIVERY_WEIGHT = 0.3
 
@@ -560,6 +589,7 @@ object RuleEngine {
 
   /** Things you do (errands), as opposed to request phrases ("can you") that also appear in invitations. */
   private val ACTION_VERBS = setOf(
+    "paket abholen", "sendung abholen", "bestellung abholen",
     "kaufen", "besorgen", "mitbringen", "bezahlen", "überweisen", "zurückrufen", "abgeben", "einreichen", "einkaufen", "kündigen",
     "unterschreiben", "erledigen", "buy", "pay", "submit", "renew", "call back", "pick up", "acheter", "payer", "envoyer", "rappeler",
     "comprar", "pagar", "enviar", "llamar", "comprare", "pagare", "inviare", "richiamare", "ligar", "kupić", "kup", "zapłacić", "zapłać",
@@ -663,7 +693,9 @@ object RuleEngine {
     val loc = extractLocation(clean, sender)
     val hasEventAndLocation = s.eventNoun >= 0.4 && loc != null
 
-    var eventScore = s.event + if (delivery) DELIVERY_WEIGHT else 0.0
+    val invitation = informalPlan(clean, w, s)
+    var eventScore = if (invitation) maxOf(s.event, 0.35) else s.event
+    if (delivery) eventScore += DELIVERY_WEIGHT
     var taskScore = s.task
     if (w.dateExplicit) { eventScore += 0.2; taskScore += 0.1 }
     if (w.time != null && !w.vagueTime) eventScore += 0.25
@@ -741,6 +773,7 @@ object RuleEngine {
     val location = loc
     val reasons = buildList {
       if (loc != null) add("location '$loc'")
+      if (invitation) add("informal plan")
       if (s.event > 0) add("event words %.2f".format(s.event))
       if (s.task > 0) add("task words %.2f".format(s.task))
       if (w.dateExplicit) add("date")

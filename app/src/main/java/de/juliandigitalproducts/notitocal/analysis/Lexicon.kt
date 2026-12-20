@@ -35,6 +35,7 @@ object Lexicon {
       "versammlung", "mitgliederversammlung", "hausversammlung", "eigentümerversammlung", "urlaub", "betriebsferien", "messe",
       "techniker", "yoga", "pilates", "kommst rum", "kommst du rum", "kommst vorbei", "komm vorbei", "vorbeikommen")
     // en
+    put(0.45, "dental cleaning", "dental checkup", "dental check-up", "dental exam", "eye exam", "physical exam")
     put(0.45, "doctor's appointment", "check-up", "checkup", "consultation", "client meeting", "booking confirmation", "your appointment", "appointment reminder")
     put(0.35, "vaccination", "therapy", "therapist", "physio", "haircut", "hairdresser", "barber", "mechanic", "service appointment", "inspection", "plumber",
       "electrician", "technician", "viewing", "open house", "parent-teacher", "school play", "recital", "rehearsal", "gig", "exhibition", "festival",

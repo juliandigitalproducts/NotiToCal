@@ -1453,7 +1453,7 @@ S = {
 "notif_disc_what": "Nome dell'app, mittente, titolo e testo delle notifiche delle app scelte e, se lo attivi, le immagini allegate. Le notifiche di altre app non vengono salvate.",
 "notif_disc_why": "Solo per riconoscere e aggiungere appuntamenti e attività. Niente pubblicità, niente tracciamento, nessuna vendita di dati.",
 "notif_disc_where": "Sul tuo dispositivo, con regole o l'IA sul dispositivo. Solo se configuri tu un servizio di IA o il tuo server, il testo del messaggio va esattamente a quel servizio.",
-"notif_disc_store": "I messaggi e le voci riconosciute restano nella cronologia di questo dispositivo al massimo %1$d giorni (regolabile). Nulla viene inviato allo sviluppatore. Puoi revocare l'accesso in qualsiasi momento nelle impostazioni di Android.",
+"notif_disc_store": "I messaggi e le voci riconosciute restano nella cronologia di questo dispositivo al massimo %1$s (regolabile). Nulla viene inviato allo sviluppatore. Puoi revocare l'accesso in qualsiasi momento nelle impostazioni di Android.",
 "notif_disc_next": "Dopo «Accetta», Android apre le impostazioni di accesso alle notifiche. Attiva lì NotiToCal.",
 "loc_disc_title": "Cronologia delle posizioni",
 "loc_disc_intro": "NotiToCal può ricordare i luoghi in cui sei stato. Così l'app associa espressioni come «dall'italiano» o «dal dentista» negli appuntamenti al luogo giusto.",

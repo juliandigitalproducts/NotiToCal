@@ -1453,7 +1453,7 @@ S = {
 "notif_disc_what": "Nom de l'appli, expéditeur, titre et texte des notifications des applis choisies, et les images jointes si vous l'activez. Les notifications des autres applis ne sont pas enregistrées.",
 "notif_disc_why": "Uniquement pour détecter et ajouter des rendez-vous et des tâches. Pas de publicité, pas de suivi, pas de vente de données.",
 "notif_disc_where": "Sur votre appareil, avec des règles ou l'IA embarquée. Le texte du message n'est envoyé qu'au service d'IA ou au serveur que vous configurez vous-même.",
-"notif_disc_store": "Les messages et les entrées détectées restent dans l'historique de cet appareil %1$d jours au maximum (réglable). Rien n'est envoyé au développeur. Vous pouvez retirer l'accès à tout moment dans les paramètres Android.",
+"notif_disc_store": "Les messages et les entrées détectées restent dans l'historique de cet appareil %1$s au maximum (réglable). Rien n'est envoyé au développeur. Vous pouvez retirer l'accès à tout moment dans les paramètres Android.",
 "notif_disc_next": "Après « Accepter », Android ouvre les paramètres d'accès aux notifications. Activez-y NotiToCal.",
 "loc_disc_title": "Historique des positions",
 "loc_disc_intro": "NotiToCal peut retenir les lieux où vous êtes allé. L'appli peut ainsi associer des expressions comme « chez l'italien » ou « chez le dentiste » au bon lieu dans vos rendez-vous.",

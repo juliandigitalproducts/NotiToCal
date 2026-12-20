@@ -719,7 +719,7 @@
   <string name="notif_agent_done">Rutina de IA: %1$s</string>
   <string name="notif_disc_intro">NotiToCal lee las notificaciones de las apps que elijas para encontrar citas y tareas y añadirlas a tu calendario o a tu app de tareas. Esto también ocurre cuando NotiToCal está cerrada o no se usa.</string>
   <string name="notif_disc_next">Tras «Aceptar», Android abre los ajustes de acceso a notificaciones. Activa allí NotiToCal.</string>
-  <string name="notif_disc_store">Los mensajes y las entradas detectadas permanecen en el historial de este dispositivo como máximo %1$d días (ajustable). No se envía nada al desarrollador. Puedes revocar el acceso en cualquier momento en los ajustes de Android.</string>
+  <string name="notif_disc_store">Los mensajes y las entradas detectadas permanecen en el historial de este dispositivo como máximo %1$s (ajustable). No se envía nada al desarrollador. Puedes revocar el acceso en cualquier momento en los ajustes de Android.</string>
   <string name="notif_disc_title">Acceso a las notificaciones</string>
   <string name="notif_disc_what">Nombre de la app, remitente, título y texto de las notificaciones de las apps elegidas y, si lo activas, las imágenes adjuntas. Las notificaciones de otras apps no se guardan.</string>
   <string name="notif_disc_where">En tu dispositivo, con reglas o la IA del dispositivo. Solo si configuras tú mismo un servicio de IA o tu propio servidor, el texto del mensaje va exactamente a ese servicio.</string>

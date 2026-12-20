@@ -1454,7 +1454,7 @@ S = {
 "notif_disc_what": "App name, sender, title and text of the notifications of your chosen apps, and attached images if you turn that on. Notifications of other apps are not stored.",
 "notif_disc_why": "Only to detect and add appointments and tasks. No ads, no tracking, no sale of data.",
 "notif_disc_where": "On your device, with rules or the on-device AI. Only if you set up an AI service or your own server yourself does the message text go to exactly that service.",
-"notif_disc_store": "Messages and detected entries stay in the history on this device for at most %1$d days (adjustable). Nothing is sent to the developer. You can withdraw access at any time in the Android settings.",
+"notif_disc_store": "Messages and detected entries stay in the history on this device for at most %1$s (adjustable). Nothing is sent to the developer. You can withdraw access at any time in the Android settings.",
 "notif_disc_next": "After “Agree”, Android opens the notification access settings. Turn on NotiToCal there.",
 "loc_disc_title": "Location history",
 "loc_disc_intro": "NotiToCal can remember the places you have been to. This lets the app match phrases like “at the Italian place” or “to the dentist” in appointments to the right place.",

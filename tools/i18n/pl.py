@@ -1453,7 +1453,7 @@ S = {
 "notif_disc_what": "Nazwa aplikacji, nadawca, tytuł i treść powiadomień wybranych aplikacji, a po włączeniu także załączone obrazy. Powiadomienia innych aplikacji nie są zapisywane.",
 "notif_disc_why": "Tylko do rozpoznawania i dodawania terminów i zadań. Bez reklam, bez śledzenia, bez sprzedaży danych.",
 "notif_disc_where": "Na Twoim urządzeniu, za pomocą reguł lub AI na urządzeniu. Tylko jeśli sam skonfigurujesz usługę AI lub własny serwer, treść wiadomości trafia dokładnie do tej usługi.",
-"notif_disc_store": "Wiadomości i rozpoznane wpisy pozostają w historii na tym urządzeniu najwyżej %1$d dni (z możliwością zmiany). Nic nie jest przesyłane do dewelopera. Dostęp możesz w każdej chwili wycofać w ustawieniach Androida.",
+"notif_disc_store": "Wiadomości i rozpoznane wpisy pozostają w historii na tym urządzeniu najwyżej %1$s (z możliwością zmiany). Nic nie jest przesyłane do dewelopera. Dostęp możesz w każdej chwili wycofać w ustawieniach Androida.",
 "notif_disc_next": "Po „Zgadzam się” Android otworzy ustawienia dostępu do powiadomień. Włącz tam NotiToCal.",
 "loc_disc_title": "Historia lokalizacji",
 "loc_disc_intro": "NotiToCal może zapamiętywać miejsca, w których byłeś. Dzięki temu aplikacja przypisuje określenia takie jak „u Włocha” czy „do dentysty” w terminach do właściwego miejsca.",

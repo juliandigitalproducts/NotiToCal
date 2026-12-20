@@ -12,6 +12,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.database.sqlite.transaction
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -393,8 +394,7 @@ class LogRepository(context: Context) : SQLiteOpenHelper(context, "notitocal.db"
     }
     var added = 0
     val screenshots = HashMap<String, Long>()
-    db.beginTransaction()
-    try {
+    db.transaction {
       for (r in records) {
         if (r.created <= 0 || !existing.add(key(r.created, r.hash, r.pkg, r.sender))) continue
         val detection = runSafely { AppJson.decodeFromString(Detection.serializer(), r.detection) }.getOrDefault(Detection())
@@ -413,9 +413,6 @@ class LogRepository(context: Context) : SQLiteOpenHelper(context, "notitocal.db"
           added++
         }
       }
-      db.setTransactionSuccessful()
-    } finally {
-      db.endTransaction()
     }
     if (added > 0) reload()
     return HistoryImport(added, screenshots)

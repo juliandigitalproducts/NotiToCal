@@ -262,6 +262,9 @@ object DateParser {
   // "von 9 bis 12:30 Uhr", "9-12:30": a bare start hour right before a clock time it ranges to.
   private val HOUR_TO_CLOCK = rx("""\b(?:(?:von|from|zwischen|between)\s+)?(\d{1,2})\s*(?:-|–|—|bis|to|till|until)\s*(?=\d{1,2}:\d{2}|\d{1,2}\.\d{2}\s*(?:uhr|h)\b)""")
   // "morgen ab 3": only used when a date is written and no other time was found ("ab 18 Jahren" has no date).
+  // "Dinner Friday 7-ish?" is approximate. Require a plan context and exclude counts like "6ish people".
+  private val APPROX_HOUR = rx("""(?<![\d:./-])\b(1[0-2]|[1-9])-?ish(?=\s*(?:$|[?!.;,]|at\b|on\b))""")
+  private val MEAL_OR_MEETING = rx("""\b(?:breakfast|brunch|lunch|dinner|dinnr|meet|meeting|drinks|coffee|movie|party)\b""")
   private val AB_HOUR = rx("""\bab\s+(\d{1,2})(?![\d.:/,]|\s*(?:jahr|j\.|tag|woche|monat|%|€|euro|eur|person|leute|teilnehm|gäste|stück|stk|kg|km|grad|°|uhr|h\b|min|std|stunde|pers))""")
   private val DURATION = rx("""(?:\bdauer(?:t)?\s*(?:ca\.?|etwa|ungefähr|rund|circa)?\s*:?\s*|\bfür\s+(?:ca\.?\s+|etwa\s+|circa\s+)?|\bfor\s+(?:about\s+|around\s+|approx\.?\s+)?|\(\s*(?:ca\.?\s*)?)(\d{1,3}(?:[.,]\d{1,2})?|eine?|einer|an|one|two|three|zwei|drei|anderthalb|eineinhalb)\s*(minuten|min\.?|mins|minutes?|stunden?|std\.?|h|hours?|hrs?)(?![\p{L}])""")
   private val HALF_PAST_DE = rx("""\bhalb\s+(\d{1,2})\b""")
@@ -1052,6 +1055,19 @@ object DateParser {
       addHit(m.groups[3]!!.range.first..m.range.last, m.groupValues[3].toInt(), 0, endMarker)
     }
     MARKED_HOUR.findAll(text).forEach { addHit(it.range, it.groupValues[1].toInt(), 0, it.groupValues[2]) }
+    var approximate = false
+    if (hits.isEmpty() && date != null && MEAL_OR_MEETING.containsMatchIn(text)) {
+      APPROX_HOUR.find(text)?.let { m ->
+        val h = m.groupValues[1].toInt()
+        val marker = when {
+          text.contains("breakfast", ignoreCase = true) -> "am"
+          text.contains("dinner", ignoreCase = true) || text.contains("dinnr", ignoreCase = true) -> "pm"
+          else -> null
+        }
+        addHit(m.range, h, 0, marker)
+        approximate = hits.isNotEmpty()
+      }
+    }
     PREP_HOUR.findAll(text).forEach { m ->
       val h = m.groupValues[1].toInt()
       // A date like "am 12." is caught by the date patterns; skip numbers that belong to one.
@@ -1102,7 +1118,7 @@ object DateParser {
       }
     }
 
-    var vague = false
+    var vague = approximate
     if (time == null) {
       when {
         vagueTime != null -> { time = vagueTime; vague = true }

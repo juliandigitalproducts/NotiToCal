@@ -719,7 +719,7 @@
   <string name="notif_agent_done">KI-Routine: %1$s</string>
   <string name="notif_disc_intro">NotiToCal liest die Benachrichtigungen der Apps, die du auswählst, um darin Termine und Aufgaben zu erkennen und sie in deinen Kalender oder deine Aufgaben-App einzutragen. Das geschieht auch, wenn NotiToCal geschlossen ist oder nicht verwendet wird.</string>
   <string name="notif_disc_next">Nach „Zustimmen“ öffnet Android die Einstellungen für den Benachrichtigungszugriff. Schalte dort NotiToCal ein.</string>
-  <string name="notif_disc_store">Nachrichten und erkannte Einträge bleiben im Verlauf auf diesem Gerät, höchstens %1$d Tage (einstellbar). An den Entwickler wird nichts übertragen. Du kannst den Zugriff jederzeit in den Android-Einstellungen widerrufen.</string>
+  <string name="notif_disc_store">Nachrichten und erkannte Einträge bleiben im Verlauf auf diesem Gerät, höchstens %1$s (einstellbar). An den Entwickler wird nichts übertragen. Du kannst den Zugriff jederzeit in den Android-Einstellungen widerrufen.</string>
   <string name="notif_disc_title">Zugriff auf Benachrichtigungen</string>
   <string name="notif_disc_what">Name der App, Absender, Titel und Text der Benachrichtigungen deiner ausgewählten Apps, auf Wunsch auch angehängte Bilder. Benachrichtigungen anderer Apps werden nicht gespeichert.</string>
   <string name="notif_disc_where">Auf deinem Gerät, mit Regeln oder der KI auf dem Gerät. Nur wenn du selbst einen KI-Dienst oder deinen eigenen Server einrichtest, geht der Nachrichtentext an genau diesen Dienst.</string>

@@ -719,7 +719,7 @@
   <string name="notif_agent_done">AI 例程：%1$s</string>
   <string name="notif_disc_intro">NotiToCal 会读取你所选应用的通知，从中识别日程和任务，并添加到你的日历或任务应用中。即使 NotiToCal 已关闭或未在使用，也会进行此操作。</string>
   <string name="notif_disc_next">点击“同意”后，Android 会打开通知访问设置。请在那里开启 NotiToCal。</string>
-  <string name="notif_disc_store">消息和识别出的条目保存在本设备的历史记录中，最多 %1$d 天（可调整）。不会向开发者发送任何内容。你可以随时在 Android 设置中撤回访问权限。</string>
+  <string name="notif_disc_store">消息和识别出的条目保存在本设备的历史记录中，最多 %1$s（可调整）。不会向开发者发送任何内容。你可以随时在 Android 设置中撤回访问权限。</string>
   <string name="notif_disc_title">访问通知</string>
   <string name="notif_disc_what">所选应用通知中的应用名称、发送者、标题和正文，以及（开启后）附带的图片。其他应用的通知不会被保存。</string>
   <string name="notif_disc_where">在你的设备上，通过规则或设备端 AI 处理。只有当你自行设置 AI 服务或自己的服务器时，消息正文才会发送到该服务。</string>

@@ -719,7 +719,7 @@
   <string name="notif_agent_done">Yapay zekâ rutini: %1$s</string>
   <string name="notif_disc_intro">NotiToCal, seçtiğin uygulamaların bildirimlerini okuyarak içlerindeki randevuları ve görevleri bulur ve takvimine ya da görev uygulamana ekler. Bu, NotiToCal kapalıyken veya kullanılmıyorken de gerçekleşir.</string>
   <string name="notif_disc_next">“Kabul et” sonrasında Android bildirim erişimi ayarlarını açar. Orada NotiToCal\'ı aç.</string>
-  <string name="notif_disc_store">Mesajlar ve bulunan kayıtlar bu cihazdaki geçmişte en fazla %1$d gün (ayarlanabilir) kalır. Geliştiriciye hiçbir şey gönderilmez. Erişimi Android ayarlarından istediğin zaman geri çekebilirsin.</string>
+  <string name="notif_disc_store">Mesajlar ve bulunan kayıtlar bu cihazdaki geçmişte en fazla %1$s (ayarlanabilir) kalır. Geliştiriciye hiçbir şey gönderilmez. Erişimi Android ayarlarından istediğin zaman geri çekebilirsin.</string>
   <string name="notif_disc_title">Bildirimlere erişim</string>
   <string name="notif_disc_what">Seçtiğin uygulamaların bildirimlerindeki uygulama adı, gönderen, başlık ve metin, açarsan ekli görseller de. Diğer uygulamaların bildirimleri kaydedilmez.</string>
   <string name="notif_disc_where">Cihazında, kurallarla veya cihaz üzerindeki yapay zekâ ile. Yalnızca kendin bir yapay zekâ hizmeti veya kendi sunucunu kurarsan mesaj metni tam olarak o hizmete gider.</string>
